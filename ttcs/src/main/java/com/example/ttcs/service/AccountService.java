@@ -1,0 +1,134 @@
+package com.example.ttcs.service;
+
+import com.example.ttcs.model.DTO.AddUserTeamDTO;
+import com.example.ttcs.model.DTO.LoginDTO;
+import com.example.ttcs.model.DTO.UpdateRoleDTO;
+import com.example.ttcs.model.Request.UserCreateRequest;
+import com.example.ttcs.model.entity.TeamEntity;
+import com.example.ttcs.model.entity.UserEntity;
+import com.example.ttcs.model.entity.UserTeamEntity;
+import com.example.ttcs.repo.TeamRepo;
+import com.example.ttcs.repo.UserRepo;
+import com.example.ttcs.service.securityService.JwtService;
+import org.apache.catalina.User;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class AccountService {
+
+    @Autowired
+    private UserRepo userRepo;
+
+    @Autowired
+    private TeamRepo teamRepo;
+
+    @Autowired
+    private AuthenticationManager authentication;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Autowired
+    private MinioService minioService;
+
+    private BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder(12);
+
+    public ResponseEntity<?> createUser(UserCreateRequest userCreateRequest, MultipartFile avatar){
+        try{
+            String avatarUrl = minioService.uploadFile(avatar,  "avatar/" + userCreateRequest.getEmail());
+
+            // thông tin người dùng
+            UserEntity userEntity = modelMapper.map(userCreateRequest, UserEntity.class);
+            userEntity.setUsername(userEntity.getEmail());
+            userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getNumberPhone() + "@123"));
+            userEntity.setRoles(List.of("User"));
+            userEntity.setAvatarUrl(avatarUrl);
+
+            // thông tin công việc
+            List<UserTeamEntity> userTeamEntities = new ArrayList<>();
+            for(AddUserTeamDTO userTeamDTO: userCreateRequest.getListUserTeamDTO()){
+                UserTeamEntity userTeamEntity = modelMapper.map(userTeamDTO, UserTeamEntity.class);
+                userTeamEntity.setId(null); // vì modelMapper trong class có mối quan hệ phức tạp (chứa nhiều manytoone) thì sẽ có trường hợp tự sinh ra id, do modelmapper không biết gì về vòng đời Entity
+                userTeamEntity.setUser(userEntity);
+
+                TeamEntity team = teamRepo.findOneById(userTeamDTO.getTeamId());
+                if (team == null) {
+                    System.out.println("team không tồn tại");
+                    break;
+                }
+                userTeamEntity.setTeam(team); // không cần save team ở đây nữa, vì đã có cascade và hibernate
+
+                userTeamEntities.add(userTeamEntity);
+            }
+            userEntity.setUserTeams(userTeamEntities);
+
+            userRepo.save(userEntity);
+            return ResponseEntity.ok("successful!");
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+
+    }
+
+
+    public ResponseEntity<?> login(LoginDTO loginDTO){
+        try{
+            // Xác thực tài khoản và mật khẩu
+            Authentication auth = authentication.authenticate(
+                    new UsernamePasswordAuthenticationToken(loginDTO.getUsername(), loginDTO.getPassword())
+            );
+
+            // Nếu xác thực thành công, tạo JWT
+            if (auth.isAuthenticated()) {
+                String token = jwtService.generateToken(loginDTO.getUsername());
+                return ResponseEntity.ok(Map.of("token", token)); // Trả về token dưới dạng JSON
+            }
+
+            // Trường hợp này gần như không bao giờ xảy ra
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Authentication failed"));
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+    public ResponseEntity<?> updateRole(UpdateRoleDTO updateRoleDTO){
+        try{
+            // lấy user
+            UserEntity userEntity = userRepo.findOneById(updateRoleDTO.getUserId());
+
+            if(updateRoleDTO.getRoles().isEmpty()){ // tự đông là "User nếu trong list rỗng
+                updateRoleDTO.getRoles().add("User");
+            }
+            userEntity.setRoles(updateRoleDTO.getRoles());
+            userRepo.save(userEntity);
+            return ResponseEntity.ok("successful!");
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+}
