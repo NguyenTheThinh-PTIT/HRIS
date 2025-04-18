@@ -16,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -91,6 +93,13 @@ public class AccountService {
 
     public ResponseEntity<?> login(LoginDTO loginDTO){
         try{
+            // kiểm tra xem người này đã bị xóa hay chưa (is_delete = 1)
+            UserEntity userEntity = userRepo.findByUsername(loginDTO.getUsername());
+            if(userEntity.getIsDelete() == 1L){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("bạn đã bị xóa khỏi hệ thống!");
+            }
+
             // Xác thực tài khoản và mật khẩu
             Authentication auth = authentication.authenticate(
                     new UsernamePasswordAuthenticationToken(loginDTO.getUsername(), loginDTO.getPassword())
@@ -105,9 +114,12 @@ public class AccountService {
             // Trường hợp này gần như không bao giờ xảy ra
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Authentication failed"));
 
-        }catch(Exception e){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(e.getMessage());
+        }catch (BadCredentialsException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Invalid username or password"));
+        } catch (DisabledException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Account is disabled"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Internal server error"));
         }
     }
 

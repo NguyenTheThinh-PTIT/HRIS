@@ -48,6 +48,8 @@ public class SecurityConfig{
                 .authorizeHttpRequests(request -> request
                         .requestMatchers(GET, "/helloworld").permitAll()
                         .requestMatchers(POST, "/user/login").permitAll()
+//                        .requestMatchers(POST, "/user/create_user").permitAll() // dùng lúc đầu để tạo admin
+//                                .requestMatchers(PUT, "user/update_role").permitAll()
                         .requestMatchers(POST, "/user/create_user").hasAnyAuthority("Admin", "Manager")
                         .requestMatchers(PUT, "/user/update_role").hasAnyAuthority("Admin")
                         .requestMatchers(POST, "/team/create_team").hasAnyAuthority("Admin", "Manager")
@@ -56,6 +58,9 @@ public class SecurityConfig{
                         .requestMatchers(GET, "user/display/info_current_user").permitAll()
                         .requestMatchers(GET, "user/display/all").permitAll()
                         .requestMatchers(GET, "user/display/info_by_id/{id}").permitAll()
+                        .requestMatchers(PUT, "user/delete_user/{id}").hasAuthority("Admin")
+                        .requestMatchers(PUT, "user/update_user_by_admin").hasAuthority("Admin")
+                        .requestMatchers(PUT, "user/update_user_current").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

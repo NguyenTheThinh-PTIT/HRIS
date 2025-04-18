@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 public class UserEntity extends BaseEntity implements UserDetails {
 
     // phần account
+    @Column(name = "username", unique = true)
     private String username; // email
     private String password; // default: sdt@123
 
