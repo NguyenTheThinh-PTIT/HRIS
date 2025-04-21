@@ -1,6 +1,7 @@
 package com.example.ttcs.controller.api;
 
 import com.example.ttcs.model.DTO.LoginDTO;
+import com.example.ttcs.model.DTO.UpdatePasswordDTO;
 import com.example.ttcs.model.DTO.UpdateRoleDTO;
 import com.example.ttcs.model.Request.UserCreateRequest;
 import com.example.ttcs.model.Request.UserUpdateRequest;
@@ -55,9 +56,9 @@ public class UserApi {
         return userService.updateUser(userUpdateRequest, avatar);
     }
 
-//    @PutMapping("/update_password")
-//    public ResponseEntity<?> updatePassword(){
-//
-//    }
+    @PutMapping("/update_password")
+    public ResponseEntity<?> updatePassword(@RequestBody UpdatePasswordDTO updatePasswordDTO){
+        return accountService.updatePassword(updatePasswordDTO);
+    }
 
 }

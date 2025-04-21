@@ -25,13 +25,13 @@ public class UserTeamEntity extends BaseEntity{
     @Column(name = "status")
     private String status = "Active"; // enum(Active, Leave)
 
-    @ManyToOne(fetch = FetchType.LAZY) // không dùng cascade ỏ manytoone vì không cần thiết.
-    @JoinColumn(name = "user_id")
+    @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE}) // không dùng cascade ỏ manytoone vì không cần thiết.
+    @JoinColumn(name = "user_id", nullable = false)
     @JsonBackReference
     private UserEntity user;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "team_id")
+    @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "team_id", nullable = false)
     @JsonBackReference
     private TeamEntity team;
 

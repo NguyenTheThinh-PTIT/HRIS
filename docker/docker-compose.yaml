@@ -1,5 +1,4 @@
-name: youtuberef
-
+version: '3.8'
 services:
   minio:
     image: bitnami/minio:latest
@@ -7,16 +6,14 @@ services:
     environment:
       MINIO_ROOT_USER: admin
       MINIO_ROOT_PASSWORD: admin123
-    volumes:
-      - ./data:/bitnami/minio/data
-      - ./config:/opt/bitnami/minio/config
     ports:
       - '9000:9000'
       - '9001:9001'
     command: minio server /bitnami/minio/data --console-address ":9001"
+    volumes:
+      - minio_data:/bitnami/minio/data
+      - minio_config:/opt/bitnami/minio/config
 
 volumes:
-  data:
-    driver: local
-  config:
-    driver: local
+  minio_data:
+  minio_config:

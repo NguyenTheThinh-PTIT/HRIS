@@ -2,6 +2,7 @@ package com.example.ttcs.service;
 
 import com.example.ttcs.model.DTO.AddUserTeamDTO;
 import com.example.ttcs.model.DTO.LoginDTO;
+import com.example.ttcs.model.DTO.UpdatePasswordDTO;
 import com.example.ttcs.model.DTO.UpdateRoleDTO;
 import com.example.ttcs.model.Request.UserCreateRequest;
 import com.example.ttcs.model.entity.TeamEntity;
@@ -9,6 +10,7 @@ import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.model.entity.UserTeamEntity;
 import com.example.ttcs.repo.TeamRepo;
 import com.example.ttcs.repo.UserRepo;
+import com.example.ttcs.service.securityService.InfoCurrentUserService;
 import com.example.ttcs.service.securityService.JwtService;
 import org.apache.catalina.User;
 import org.modelmapper.ModelMapper;
@@ -36,6 +38,9 @@ public class AccountService {
 
     @Autowired
     private TeamRepo teamRepo;
+
+    @Autowired
+    private InfoCurrentUserService infoCurrentUserService;
 
     @Autowired
     private AuthenticationManager authentication;
@@ -135,6 +140,32 @@ public class AccountService {
             userEntity.setRoles(updateRoleDTO.getRoles());
             userRepo.save(userEntity);
             return ResponseEntity.ok("successful!");
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+    public ResponseEntity<?> updatePassword(UpdatePasswordDTO updatePasswordDTO){
+        try{
+            // lấy ra người dùng hiện tại
+            UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+
+            // check oldpassword và mật khẩu cũ trong db
+            if(!bCryptPasswordEncoder.matches(updatePasswordDTO.getOldPassword(), userEntity.getPassword())){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("Mật khẩu cũ không đúng!");
+            }
+            if(!updatePasswordDTO.getNewPassword1().equals(updatePasswordDTO.getNewPassword2())){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("2 mật khẩu mới không trùng khớp với nhau!");
+            }
+            userEntity.setPassword(bCryptPasswordEncoder.encode(updatePasswordDTO.getNewPassword1()));
+
+            userRepo.save(userEntity);
+            return ResponseEntity.ok("successfull!");
 
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
