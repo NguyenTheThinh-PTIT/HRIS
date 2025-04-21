@@ -1,0 +1,49 @@
+/* Header and dropdown styles */
+.ant-dropdown-menu {
+    padding: 8px 0;
+  }
+  
+  .ant-dropdown-menu-item {
+    padding: 10px 16px;
+  }
+  
+  .ant-dropdown-menu-item:hover {
+    background-color: #f0f2f5;
+  }
+  
+  .ant-dropdown-menu-item-divider {
+    margin: 4px 0;
+  }
+  
+  /* Animation for dropdown */
+  .ant-dropdown {
+    animation-duration: 0.2s;
+  }
+  
+  /* Hover effect for logo */
+  .app-logo:hover {
+    opacity: 0.9;
+  }
+  
+  /* User avatar styles */
+  .user-avatar {
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  
+  .user-avatar:hover {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
+  
+  /* Badge styling */
+  .ant-badge-count {
+    box-shadow: 0 0 0 1px #002147;
+  }
+  
+  /* Header responsive styles */
+  @media (max-width: 768px) {
+    .app-title {
+      display: none;
+    }
+  }

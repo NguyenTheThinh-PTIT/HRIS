@@ -1,0 +1,120 @@
+/* Sidebar styles */
+.ant-menu-dark.ant-menu-inline .ant-menu-item {
+  margin: 0;
+  border-radius: 0;
+}
+
+.ant-menu-dark .ant-menu-item-selected {
+  background-color: #1D2F54 !important; /* Màu khi được chọn */
+}
+
+.ant-menu-dark .ant-menu-submenu-title:hover,
+.ant-menu-dark .ant-menu-item:hover {
+  background-color: #2A3A5A !important; /* Màu khi hover */
+}
+
+.ant-menu-dark.ant-menu-dark:not(.ant-menu-horizontal) .ant-menu-item-selected {
+  background-color: #1D2F54;
+}
+
+/* Custom className for the header text */
+.chuc-nang {
+  padding: 16px;
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+/* Smooth transition for sidebar */
+.ant-layout-sider {
+  transition: all 0.3s;
+  background-color: #13203B !important; /* Màu nền cho sidebar */
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Định dạng cho menu trong sidebar */
+.ant-menu.ant-menu-dark {
+  background-color: #13203B !important;
+}
+
+/* Improve menu item design */
+.ant-menu-dark .ant-menu-item {
+  margin: 4px 0;
+  border-radius: 0 !important;
+  transition: all 0.3s;
+}
+
+.ant-menu-dark .ant-menu-item:hover {
+  padding-left: 26px !important;
+}
+
+.ant-menu-dark .ant-menu-item-selected {
+  font-weight: 500;
+}
+
+/* Add better icons styles */
+.ant-menu-item .anticon {
+  font-size: 18px;
+}
+
+/* Add subtle animation to menu items */
+.ant-menu-item {
+  transition: padding-left 0.3s ease, background-color 0.3s ease !important;
+}
+
+/* Add divider between sections */
+.ant-menu-item-divider {
+  background-color: rgba(255, 255, 255, 0.1);
+  height: 1px;
+  margin: 8px 0;
+}
+
+/* Custom scrollbar for sidebar */
+.ant-layout-sider::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ant-layout-sider::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+
+.ant-layout-sider::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* Style cho table trong UserList */
+.custom-row:hover td {
+  background-color: #f0f7ff !important;
+}
+
+.ant-table-thead > tr > th {
+  background-color: #f0f5ff;
+  color: #333;
+  font-weight: 600;
+}
+
+/* Radio button style */
+.ant-radio-button-wrapper {
+  border-radius: 0;
+}
+
+.ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+  background: #002147;
+  border-color: #002147;
+}
+
+/* Card styles */
+.ant-card {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* Tag styles */
+.ant-tag-success {
+  color: #52c41a;
+  background: #f6ffed;
+  border-color: #b7eb8f;
+}
