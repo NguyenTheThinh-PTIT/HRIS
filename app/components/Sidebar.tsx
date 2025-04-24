@@ -44,6 +44,12 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed }) => {
       label: <Link to="/dashboard/tasks">Công việc</Link>,
     },
     {
+      key: '/dashboard/teams',
+      icon: <TeamOutlined />,
+      label: <Link to="/dashboard/teams">Quản lý đội nhóm</Link>,
+    }
+    ,
+    {
       key: '/dashboard/users',
       icon: <TeamOutlined />,
       label: <Link to="/dashboard/users">Quản lý nhân sự</Link>,
