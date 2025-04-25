@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { useNavigate, Outlet } from 'react-router-dom';
 import MainLayout from '../components/MainLayout';
-import { useSelector } from 'react-redux';
-import { selectIsAuthenticated } from '../store/authSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { clearCredentials, selectIsAuthenticated } from '../store/authSlice';
+import { isTokenExpired } from '~/utils/checktokenexpired';
 
 export function meta() {
   return [
@@ -13,8 +14,7 @@ export function meta() {
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  
-  // Sử dụng Redux hooks để kiểm tra xác thực
+  const dispatch = useDispatch();
   const isAuth = useSelector(selectIsAuthenticated);
   
   // Kiểm tra xác thực và chuyển hướng nếu chưa đăng nhập
@@ -22,8 +22,26 @@ export default function Dashboard() {
     if (!isAuth) {
       console.log('User is not authenticated, redirecting to login');
       navigate('/');
+      return;
     }
-  }, [isAuth, navigate]);
+
+    const root = localStorage.getItem('persist:root');
+    if (root) {
+      try {
+        const persistRoot = JSON.parse(root);
+        const authState = JSON.parse(persistRoot.auth);
+        const token = authState?.token;
+        if (!token || isTokenExpired(token)) {
+          dispatch(clearCredentials());
+          navigate('/');
+        }
+      } catch (err) {
+        dispatch(clearCredentials());
+        navigate('/');
+      }
+    }
+
+  }, [isAuth, navigate, dispatch]);
 
   // Nếu chưa xác thực, không hiển thị gì
   if (!isAuth) {
