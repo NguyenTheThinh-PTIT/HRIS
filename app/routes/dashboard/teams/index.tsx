@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import { Table, Input, Button, Space, Modal, Flex, Typography, Popconfirm, message } from "antd";
 import { SearchOutlined, PlusOutlined, FilterOutlined, FileExcelOutlined } from "@ant-design/icons";
 import React from 'react';
@@ -13,14 +13,16 @@ interface DataType {
     key: string;
     name: string;
     description: string;
-    status: string;
-    tags: string[];
+    status: string
 }
 export default function TeamsManage() {
     const [openModal, setOpenModal] = useState(false);
     const [isEdit, setIsEdit] = useState(false);
     const [modalLoading, setModalLoading] = useState(false);
     const [currentTeam, setCurrentTeam] = useState<ModalData | undefined>(undefined);
+    const [data, setData] = useState<DataType[]>([]);
+    const [filteredData, setFilterdData] = useState<DataType[]>([]);
+    
 
     const location = useLocation();
 
@@ -67,53 +69,42 @@ export default function TeamsManage() {
                         <Button color="default" variant="solid" type="link" onClick={() => showEditModal(record)}>
                             Chỉnh sửa
                         </Button>
-                        <Popconfirm
-                            title="Xóa đội nhóm này?"
-                            description="Bạn có chắc chắn muốn xóa đội nhóm này không?"
-                            onConfirm={() => confirmDelete(record.key)}
-                            onCancel={cancel}
-                            okText="Yes"
-                            cancelText="No"
-                        >
-                            <Button danger>Delete</Button>
-                        </Popconfirm>
                     </Space>
                 </>
             ),
         },
     ];
 
-    const data: DataType[] = [
-        {
-            key: '1',
-            name: 'Tiktok',
-            description: 'Phòng ban phát triển ứng dụng Tiktok',
-            status: 'active',
-            tags: []
-        },
-        {
-            key: '2',
-            name: 'Facebook',
-            description: 'Phòng ban phát triển ứng dụng Facebook',
-            status: 'inactive',
-            tags: []
-        },
-        {
-            key: '3',
-            name: 'Google',
-            description: 'Phòng ban phát triển ứng dụng Google',
-            status: 'active',
-            tags: []
-        },
-        {
-            key: '4',
-            name: 'Apple',
-            description: 'Phòng ban phát triển ứng dụng Apple',
-            status: 'inactive',
-            tags: []
-        },
+    useEffect(() => {
+        setData(
+            [
+                {
+                    key: '1',
+                    name: 'Tiktok',
+                    description: 'Phòng ban phát triển ứng dụng Tiktok',
+                    status: 'active'
+                },
+                {
+                    key: '2',
+                    name: 'Facebook',
+                    description: 'Phòng ban phát triển ứng dụng Facebook',
+                    status: 'inactive'
+                },
+                {
+                    key: '3',
+                    name: 'Google',
+                    description: 'Phòng ban phát triển ứng dụng Google',
+                    status: 'active'
+                },
+                {
+                    key: '4',
+                    name: 'Apple',
+                    description: 'Phòng ban phát triển ứng dụng Apple',
+                    status: 'inactive'
+                },
 
-    ];
+            ])
+    }, []);
 
     // Mở modal tạo
     const showCreateModal = () => {
@@ -136,16 +127,6 @@ export default function TeamsManage() {
             setModalLoading(false);
             setOpenModal(false);
         }, 1500);
-    };
-
-    const confirmDelete = (key: string) => {
-        console.log('Deleted key:', key);
-        message.success(`Deleted team with key: ${key}`);
-    };
-
-    const cancel: PopconfirmProps['onCancel'] = (e) => {
-        console.log(e);
-        message.error('Click on No');
     };
 
     return (
@@ -174,11 +155,18 @@ export default function TeamsManage() {
                         enterButton={<SearchOutlined />}
                         size="large"
                         style={{ width: 300 }}
+                        onSearch={(value) => {
+                            const filtered = data.filter((item) =>
+                                item.name.toLowerCase().includes(value.toLowerCase())
+                            );
+                            setFilterdData(filtered);
+                            if (value === '') {
+                                setFilterdData([]); // Reset filter if search is empty
+                            }
+                        }}
                     />
-
-
                 </div>
-                <Table<DataType> columns={columns} dataSource={data} />
+                <Table<DataType> columns={columns} dataSource={filteredData.length > 0 ? filteredData : data} />
             </div>
 
 
