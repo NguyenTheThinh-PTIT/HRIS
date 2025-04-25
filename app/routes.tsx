@@ -6,6 +6,7 @@ import DashboardHome from "./routes/dashboard/index";
 import UsersPage from "./routes/dashboard/users/index";
 import UserProfile from "./routes/dashboard/profile";
 import TeamsManage from "./routes/dashboard/teams";
+import TasksManage from "./routes/dashboard/tasks";
 
 // Thêm một số console.log để debug
 console.log("Creating browser router");
@@ -40,6 +41,10 @@ const router = createBrowserRouter([
             path: 'teams',
             element: <TeamsManage/>
           },
+          {
+            path: "tasks",
+            element: <TasksManage/>
+          }
         ],
       },
     ],

@@ -1,11 +1,12 @@
 // components/TeamModalForm.tsx
 import React, { useEffect, useState } from 'react';
-import { Modal, Input, Typography, Flex } from 'antd';
+import { Modal, Input, Typography, Flex, Button, Space, Switch } from 'antd';
 
 export interface ModalData {
     key?: string;
     name?: string;
     description?: string;
+    status?: string
 }
 
 interface TeamModalFormProps {
@@ -29,6 +30,7 @@ const TeamModalForm: React.FC<TeamModalFormProps> = ({
         key: '',
         name: '',
         description: '',
+        status: 'active',
     });
 
     useEffect(() => {
@@ -37,10 +39,11 @@ const TeamModalForm: React.FC<TeamModalFormProps> = ({
                 key: initialData.key ?? '',
                 name: initialData.name ?? '',
                 description: initialData.description ?? '',
+                status: initialData.status ?? 'active',
             });
         }
-    }, [initialData]);
-    
+    }, [open]);
+
 
     const handleChange = (field: keyof ModalData, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -59,16 +62,18 @@ const TeamModalForm: React.FC<TeamModalFormProps> = ({
             onCancel={onCancel}
         >
             <Flex vertical gap={16}>
-                <div>
-                    <Typography.Title level={5}>Mã đội nhóm</Typography.Title>
-                    <Input
-                        value={formData.key}
-                        onChange={(e) => handleChange('key', e.target.value)}
-                        maxLength={10}
-                        placeholder="Nhập mã đội nhóm"
-                        disabled={isEdit}
-                    />
-                </div>
+                {isEdit && (
+                    <div>
+                        <Typography.Title level={5}>Mã đội nhóm</Typography.Title>
+                        <Input
+                            value={formData.key}
+                            onChange={(e) => handleChange('key', e.target.value)}
+                            maxLength={10}
+                            placeholder="Nhập mã đội nhóm"
+                            disabled={isEdit}
+                        />
+                    </div>
+                )}
 
                 <div>
                     <Typography.Title level={5}>Tên đội nhóm</Typography.Title>
@@ -89,6 +94,17 @@ const TeamModalForm: React.FC<TeamModalFormProps> = ({
                         placeholder="Nhập mô tả"
                     />
                 </div>
+
+                {isEdit && (
+                    <Space direction="vertical">
+                        <Switch
+                            checked={formData.status === "active"}
+                            checkedChildren="Avtice"
+                            unCheckedChildren="Inactive"
+                            onChange={(checked) => handleChange('status', checked ? 'active' : 'inactive')}
+                        />
+                    </Space>
+                )}
             </Flex>
         </Modal>
     );
