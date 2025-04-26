@@ -29,7 +29,16 @@ public class UserResponse {
     private String avatarUrl = "";
     private String status; // enum(Active, Leave)
     private Long isDelete; // enum(0, 1);
+    private List<String> roles;
     private List<UserTeamEntity> userTeamEntities;
+
+    public List<String> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(List<String> roles) {
+        this.roles = roles;
+    }
 
     public Long getId() {
         return id;
