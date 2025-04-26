@@ -47,7 +47,7 @@ api.interceptors.response.use(
     if (error.response) {
       // Server error (status code not in 2xx range)
       console.error('API Error:', error.response.data);
-      
+
       // Handle 401 (Unauthorized) - token expired
       if (error.response.status === 401 && isBrowser) {
         // Sử dụng redux thay vì localStorage
@@ -62,7 +62,7 @@ api.interceptors.response.use(
       // Error setting up request
       console.error('Request error:', error.message);
     }
-    
+
     return Promise.reject(error);
   }
 );
@@ -76,4 +76,25 @@ export const apiService = {
   put: (url: string, data: any) => api.put(url, data),
   patch: (url: string, data: any) => api.patch(url, data),
   delete: (url: string) => api.delete(url),
+
+  // Thêm hỗ trợ form-data:
+  postFormData: (url: string, formData: FormData, params?: any) =>
+    api.post(url, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      params
+    }),
+
+  putFormData: (url: string, formData: FormData, params?: any) =>
+    api.put(url, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      params
+    }),
+
+  // ví dụ cho việc upload file
+//   const formData = new FormData();
+// formData.append('file', selectedFile);
+// formData.append('description', 'Tệp nộp bài');
+
+// await apiService.postFormData('/upload', formData, { userId: 123 });
+
 };
