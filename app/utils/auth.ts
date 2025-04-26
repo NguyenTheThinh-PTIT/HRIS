@@ -3,6 +3,7 @@ import axios from 'axios';
 import { store } from '../store';
 import { setCredentials, clearCredentials } from '../store/authSlice';
 import { selectAuthToken, selectCurrentUser, selectIsAuthenticated } from '../store/authSlice';
+import { apiService } from './api';
 
 // Base URL for API calls - direct connection to backend
 const API_BASE_URL = 'http://localhost:8080';
@@ -42,7 +43,7 @@ export async function login(username: string, password: string) {
     if (response.data && response.data.token) {
       // Extract user information from JWT or store user data if it exists in response
       const userData = response.data.user || extractUserFromJWT(response.data.token);
-      
+      console.log('User data:', userData);
       // Lưu vào Redux store thay vì localStorage
       store.dispatch(setCredentials({
         user: userData,
