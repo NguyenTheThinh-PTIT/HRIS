@@ -8,7 +8,12 @@ const { Option } = Select;
 
 export default function TasksManage() {
 
-    
+    const [filterData, setFilterData] = useState<any>(null);
+
+    const handleFilterSubmit = (data: any) => {
+        console.log('Data từ Filter:', data);
+        setFilterData(data);
+    };
 
     return (
         <>
@@ -22,7 +27,7 @@ export default function TasksManage() {
                     </Flex>
                 </div>
 
-                <Filter />
+                <Filter onSubmitFilter={handleFilterSubmit} />
 
             </div>
         </>

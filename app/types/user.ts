@@ -12,11 +12,3 @@ export interface UserData {
   joinDate: string;
   status: string;
 }
-
-export interface CurrentUser {
-  id: string;
-  name: string;
-  email: string;
-  isDeleted: boolean;
-  role: String[];
-}
