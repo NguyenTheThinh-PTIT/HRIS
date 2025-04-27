@@ -20,14 +20,30 @@ const filterSchema = z.object({
   taskId: z.string().optional(),
   userType: z.string().optional(),
   userId: z.string().optional(),
-  createdAt: z.array(z.date()).optional(),
+  createdAt: z
+    .array(z.any()) // nhận bất kỳ kiểu nào
+    .optional()
+    .refine((dates) => {
+      if (!dates || dates.length !== 2) return true;
+      const [start, end] = dates;
+      if (!start || !end) return true;
+      return dayjs(start).isBefore(dayjs(end)) || dayjs(start).isSame(dayjs(end));
+    }, {
+      message: 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc',
+      path: ['createdAt'],
+    }),
   taskName: z.string().optional(),
   status: z.string().optional(),
 });
 
-type FilterFormValues = z.infer<typeof filterSchema>;
 
-export default function Filter() {
+
+type FilterFormValues = z.infer<typeof filterSchema>;
+type FilterProps = {
+  onSubmitFilter: (data: any) => void;
+};
+
+export default function Filter({ onSubmitFilter }: FilterProps) {
   const {
     control,
     handleSubmit,
@@ -47,7 +63,16 @@ export default function Filter() {
   });
 
   const onSubmit = (data: FilterFormValues) => {
-    console.log('Form Data:', data);
+    const formattedData = {
+    ...data,
+    createdAt: data.createdAt
+      ? [
+          dayjs(data.createdAt[0]).format('YYYY-MM-DD'),
+          dayjs(data.createdAt[1]).format('YYYY-MM-DD')
+        ]
+      : undefined,
+  };
+    onSubmitFilter(formattedData);
   };
 
   return (
@@ -74,6 +99,7 @@ export default function Filter() {
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', marginBottom: '8px' }}>Mã công việc</label>
                 <Input {...field} placeholder="Nhập mã công việc" />
+                {errors.taskId && <span style={{ color: 'red' }}>{errors.taskId.message}</span>}
               </div>
             )}
           />
@@ -98,6 +124,7 @@ export default function Filter() {
                       ]}
                       style={{ width: '100%' }}
                     />
+                    {errors.userType && <span style={{ color: 'red' }}>{errors.userType.message}</span>}
                   </div>
                 )}
               />
@@ -121,6 +148,7 @@ export default function Filter() {
                       ]}
                       style={{ width: '100%' }}
                     />
+                    {errors.userId && <span style={{ color: 'red' }}>{errors.userId.message}</span>}
                   </div>
                 )}
               />
@@ -139,10 +167,13 @@ export default function Filter() {
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', marginBottom: '8px' }}>Thời gian</label>
                 <RangePicker
+                  {...field}
+                  format="DD/MM/YYYY"
+                  style={{ width: '100%' }}
                   value={field.value ? [dayjs(field.value[0]), dayjs(field.value[1])] : undefined}
                   onChange={(dates) => field.onChange(dates ? [dates[0]?.toDate(), dates[1]?.toDate()] : undefined)}
-                  style={{ width: '100%' }}
                 />
+                {errors.createdAt && <span style={{ color: 'red' }}>{errors.createdAt.message}</span>}
               </div>
             )}
           />
@@ -158,6 +189,7 @@ export default function Filter() {
                   <div style={{ marginBottom: '16px' }}>
                     <label style={{ display: 'block', marginBottom: '8px' }}>Công việc</label>
                     <Input {...field} placeholder="Nhập tên công việc" />
+                    {errors.taskName && <span style={{ color: 'red' }}>{errors.taskName.message}</span>}
                   </div>
                 )}
               />
@@ -183,6 +215,7 @@ export default function Filter() {
                       ]}
                       style={{ width: '100%' }}
                     />
+                    {errors.status && <span style={{ color: 'red' }}>{errors.status.message}</span>}
                   </div>
                 )}
               />

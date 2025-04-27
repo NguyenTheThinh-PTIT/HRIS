@@ -41,19 +41,19 @@ export async function login(username: string, password: string) {
     
     // Kiểm tra và xử lý token
     if (response.data && response.data.token) {
-      // Extract user information from JWT or store user data if it exists in response
-      const userData = response.data.user || extractUserFromJWT(response.data.token);
-      console.log('User data:', userData);
+      authAxios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
+      const currentUser = await authAxios.get('user/display/info_current_user');
+      console.log('Current user:', currentUser.data);
       // Lưu vào Redux store thay vì localStorage
       store.dispatch(setCredentials({
-        user: userData,
+        user: currentUser.data,
         token: response.data.token
       }));
       
       // Trả về kết quả cho người gọi
       return {
         token: response.data.token,
-        user: userData
+        user: currentUser.data
       };
     } else {
       throw new Error('Token không được tìm thấy trong phản hồi');

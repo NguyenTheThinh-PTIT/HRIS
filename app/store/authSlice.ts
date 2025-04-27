@@ -5,7 +5,7 @@ interface User {
   username?: string;
   fullName?: string;
   email?: string;
-  role?: string;
+  roles?: any[];
 }
 
 interface AuthState {
@@ -29,7 +29,13 @@ const authSlice = createSlice({
       action: PayloadAction<{ user: User; token: string }>
     ) => {
       const { user, token } = action.payload;
-      state.user = user;
+      state.user = {
+        id: user.id,
+        username: user.email,
+        fullName: user.fullName,
+        email: user.email,
+        roles: user.roles || [],
+      };
       state.token = token;
       state.isAuthenticated = true;
     },
