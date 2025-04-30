@@ -83,7 +83,7 @@ public class AccountService {
 
                 userTeamEntities.add(userTeamEntity);
             }
-            userEntity.setUserTeams(userTeamEntities);
+            userEntity.setUserTeamEntities(userTeamEntities);
 
             userRepo.save(userEntity);
             return ResponseEntity.ok("successful!");

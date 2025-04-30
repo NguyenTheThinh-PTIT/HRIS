@@ -7,6 +7,8 @@ import com.example.ttcs.model.Request.KickUserTeamRequest;
 import com.example.ttcs.model.Request.TeamCreateRequest;
 import com.example.ttcs.model.Request.TeamUpdateRequest;
 import com.example.ttcs.model.Response.TeamResponse;
+import com.example.ttcs.model.Response.UserResponse;
+import com.example.ttcs.model.Response.UserTeamResponse;
 import com.example.ttcs.model.entity.TeamEntity;
 import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.model.entity.UserTeamEntity;
@@ -60,6 +62,31 @@ public class TeamService {
     }
 
 
+    public ResponseEntity<?> displayUserTeamByTeamId(Long teamId){
+        try{
+            List<UserTeamEntity> userTeamEntities = userTeamRepo.findAllByTeam_Id(teamId);
+            if(userTeamEntities == null || userTeamEntities.isEmpty()){
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("team không tồn tại hoặc chưa có ai trong team!");
+            }
+
+            List<UserTeamResponse> userTeamResponses = new ArrayList<>();
+            for(UserTeamEntity userTeamEntity: userTeamEntities){
+                UserTeamResponse userTeamResponse = modelMapper.map(userTeamEntity, UserTeamResponse.class);
+                UserResponse userResponse = modelMapper.map(userTeamEntity.getUser(), UserResponse.class);
+                userTeamResponse.setUser(userResponse);
+                userTeamResponses.add(userTeamResponse);
+            }
+
+            return ResponseEntity.ok(userTeamResponses);
+
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
     public ResponseEntity<?> createTeam(TeamCreateRequest teamCreateRequest){
         try{
             TeamEntity teamEntity = modelMapper.map(teamCreateRequest, TeamEntity.class);
@@ -96,12 +123,12 @@ public class TeamService {
             }
             if(teamEntity.getStatus().equals("Delete")){ // nếu team dừng hoạt động thì những member trong team cũng dừng hoạt động luôn
                 List<UserTeamEntity> userTeamEntities = new ArrayList<>();
-                for(UserTeamEntity userTeamEntity: teamEntity.getUserTeams()){
+                for(UserTeamEntity userTeamEntity: teamEntity.getUserTeamEntities()){
                     userTeamEntity.setStatus("Leave");
                     userTeamEntities.add(userTeamEntity);
                 }
-                teamEntity.getUserTeams().clear();
-                teamEntity.getUserTeams().addAll(userTeamEntities);
+                teamEntity.getUserTeamEntities().clear();
+                teamEntity.getUserTeamEntities().addAll(userTeamEntities);
             }
 
             teamRepo.save(teamEntity);
@@ -122,7 +149,7 @@ public class TeamService {
             if(!roles.contains("Admin") && !roles.contains("Manager")){ // role là User
                 // nếu là User thì phải là leader trong team
                 UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
-                List<UserTeamEntity> userTeamEntities = userEntity.getUserTeams();
+                List<UserTeamEntity> userTeamEntities = userEntity.getUserTeamEntities();
                 Optional<UserTeamEntity> optionalUserTeam = userTeamEntities.stream()
                         .filter(ute -> ute.getTeam().getId() == adduserTeamRequest.getTeamId())
                         .findFirst();
@@ -147,7 +174,7 @@ public class TeamService {
             }
 
             // check người dùng đã ở trong nhóm hay chưa
-            List<UserTeamEntity> userTeamEntities = userEntity.getUserTeams();
+            List<UserTeamEntity> userTeamEntities = userEntity.getUserTeamEntities();
             Optional<UserTeamEntity> optionalUserTeam = userTeamEntities.stream()
                     .filter(ute -> ute.getTeam().getId() == adduserTeamRequest.getTeamId())
                     .findFirst();
@@ -174,7 +201,7 @@ public class TeamService {
             userTeamEntity.setStartDate(adduserTeamRequest.getStartDate());
             userTeamEntity.setRoleTeam(adduserTeamRequest.getRole());
 
-            userEntity.getUserTeams().add(userTeamEntity);
+            userEntity.getUserTeamEntities().add(userTeamEntity);
             userRepo.save(userEntity);
 
             return ResponseEntity.ok("successful!");
@@ -193,7 +220,7 @@ public class TeamService {
             if(!roles.contains("Admin") && !roles.contains("Manager")){ // role là User
                 // nếu là User thì phải là leader trong team
                 UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
-                List<UserTeamEntity> userTeamEntities = userEntity.getUserTeams();
+                List<UserTeamEntity> userTeamEntities = userEntity.getUserTeamEntities();
                 Optional<UserTeamEntity> optionalUserTeam = userTeamEntities.stream()
                         .filter(ute -> ute.getTeam().getId() == kickUserTeamRequest.getTeamId())
                         .findFirst();
@@ -214,7 +241,7 @@ public class TeamService {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("người dùng này không tồn tại!");
             }
-            List<UserTeamEntity> userTeamEntities = userEntity.getUserTeams();
+            List<UserTeamEntity> userTeamEntities = userEntity.getUserTeamEntities();
             Optional<UserTeamEntity> optionalUserTeam = userTeamEntities.stream()
                     .filter(ute -> ute.getTeam().getId() == kickUserTeamRequest.getTeamId())
                     .findFirst();
@@ -246,7 +273,7 @@ public class TeamService {
             if(!roles.contains("Admin") && !roles.contains("Manager")){ // role là User
                 // nếu là User thì phải là leader trong team
                 UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
-                List<UserTeamEntity> userTeamEntities = userEntity.getUserTeams();
+                List<UserTeamEntity> userTeamEntities = userEntity.getUserTeamEntities();
                 Optional<UserTeamEntity> optionalUserTeam = userTeamEntities.stream()
                         .filter(ute -> ute.getTeam().getId() == updateRoleTeamDTO.getTeamId())
                         .findFirst();

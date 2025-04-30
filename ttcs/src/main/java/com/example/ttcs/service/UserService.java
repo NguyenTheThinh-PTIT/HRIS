@@ -44,7 +44,7 @@ public class UserService {
             UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
 
             UserResponse userResponse = modelMapper.map(userEntity, UserResponse.class);
-            userResponse.setUserTeamEntities(userEntity.getUserTeams());
+            userResponse.setUserTeamEntities(userEntity.getUserTeamEntities());
             return ResponseEntity.ok(userResponse);
 
         }catch(Exception e){
@@ -65,7 +65,7 @@ public class UserService {
             }
 
             UserResponse userResponse = modelMapper.map(userEntity, UserResponse.class);
-            userResponse.setUserTeamEntities(userEntity.getUserTeams());
+            userResponse.setUserTeamEntities(userEntity.getUserTeamEntities());
             return ResponseEntity.ok(userResponse);
 
         }catch(Exception e){
@@ -81,7 +81,7 @@ public class UserService {
             List<UserResponse> userResponses = new ArrayList<>();
             for(UserEntity userEntity: userEntities){
                 UserResponse userResponse = modelMapper.map(userEntity, UserResponse.class);
-                userResponse.setUserTeamEntities(userEntity.getUserTeams());
+                userResponse.setUserTeamEntities(userEntity.getUserTeamEntities());
                 userResponses.add(userResponse);
             }
             return ResponseEntity.ok(userResponses);
@@ -145,12 +145,12 @@ public class UserService {
 
             // chuyển tất cả các hoạt động trong các bảng khác của user này thành Leave
             List<UserTeamEntity> userTeamEntities = new ArrayList<>();
-            for(UserTeamEntity userTeamEntity: userEntity.getUserTeams()){
+            for(UserTeamEntity userTeamEntity: userEntity.getUserTeamEntities()){
                 userTeamEntity.setStatus("Leave");
                 userTeamEntities.add(userTeamEntity);
             }
-            userEntity.getUserTeams().clear();
-            userEntity.getUserTeams().addAll(userTeamEntities);
+            userEntity.getUserTeamEntities().clear();
+            userEntity.getUserTeamEntities().addAll(userTeamEntities);
 
             userRepo.save(userEntity);
             return ResponseEntity.ok("successful!");

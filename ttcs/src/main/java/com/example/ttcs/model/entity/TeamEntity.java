@@ -26,11 +26,23 @@ public class TeamEntity extends BaseEntity{
     @JsonManagedReference
     private List<UserTeamEntity> userTeamEntities;
 
-    public List<UserTeamEntity> getUserTeams() {
+    @OneToMany(mappedBy = "team", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<TaskEntity> tasks;
+
+    public List<TaskEntity> getTasks() {
+        return tasks;
+    }
+
+    public void setTasks(List<TaskEntity> tasks) {
+        this.tasks = tasks;
+    }
+
+    public List<UserTeamEntity> getUserTeamEntities() {
         return userTeamEntities;
     }
 
-    public void setUserTeams(List<UserTeamEntity> userTeamEntities) {
+    public void setUserTeamEntities(List<UserTeamEntity> userTeamEntities) {
         this.userTeamEntities = userTeamEntities;
     }
 

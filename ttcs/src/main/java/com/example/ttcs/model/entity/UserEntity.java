@@ -89,11 +89,35 @@ public class UserEntity extends BaseEntity implements UserDetails {
     @JsonManagedReference
     private List<UserTeamEntity> userTeamEntities;
 
-    public List<UserTeamEntity> getUserTeams() {
+    @OneToMany(mappedBy = "assignedBy", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<TaskEntity> assignedBy;
+
+    @OneToMany(mappedBy = "assignedTo", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<TaskEntity> assignedTo;
+
+    public List<TaskEntity> getAssignedBy() {
+        return assignedBy;
+    }
+
+    public void setAssignedBy(List<TaskEntity> assignedBy) {
+        this.assignedBy = assignedBy;
+    }
+
+    public List<TaskEntity> getAssignedTo() {
+        return assignedTo;
+    }
+
+    public void setAssignedTo(List<TaskEntity> assignedTo) {
+        this.assignedTo = assignedTo;
+    }
+
+    public List<UserTeamEntity> getUserTeamEntities() {
         return userTeamEntities;
     }
 
-    public void setUserTeams(List<UserTeamEntity> userTeamEntities) {
+    public void setUserTeamEntities(List<UserTeamEntity> userTeamEntities) {
         this.userTeamEntities = userTeamEntities;
     }
 
