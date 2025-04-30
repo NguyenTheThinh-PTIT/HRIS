@@ -21,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -118,9 +120,16 @@ public class TaskService {
     public ResponseEntity<?> confirmTask(ConfirmTaskDTO confirmTaskDTO){
         try{
             TaskEntity taskEntity = taskRepo.findOneById(confirmTaskDTO.getTaskId());
+
             if(taskEntity == null){
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("task này không tồn tại!");
+            }
+
+            String username = infoCurrentUserService.getCurrentUsername();
+            if(username.equals(taskEntity.getAssignedTo().getUsername())){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("bạn không được giao công việc này!");
             }
 
             if(!taskEntity.getStatus().equals("pending")){
@@ -140,13 +149,24 @@ public class TaskService {
     }
 
 
-    public ResponseEntity<?> displayTaskOfAssignor(){
+    // hiển thị task của người nhận việc
+    public ResponseEntity<?> displayTaskOfAssignee(){
         try{
             // lấy ra người dùng hiện tại
             UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
 
-            List<TaskEntity> taskEntities = taskRepo.findAllByAssignedBy(userEntity);
-            return ResponseEntity.ok(taskEntities);
+            List<TaskEntity> taskEntities = taskRepo.findAllByAssignedTo(userEntity);
+            List<TaskEntity> taskResponse = new ArrayList<>();
+            // lọc ra những công việc chưa hoàn thành hoặc đang chờ chấp nhận
+            for(TaskEntity taskEntity: taskEntities){
+                if(taskEntity.getStatus().equals("pending") || taskEntity.getStatus().equals("accepted")){
+                    taskResponse.add(taskEntity);
+                }
+            }
+
+            // sắp xếp theo thời gian kết thúc công việc sớm nhất đứng đầu
+            taskResponse.sort(Comparator.comparing(TaskEntity::getEndDate));
+            return ResponseEntity.ok(taskResponse);
 
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -155,12 +175,15 @@ public class TaskService {
     }
 
 
-    public ResponseEntity<?> displayTaskOfAssignee(){
+    // hiển thị task của người giao việc.
+    public ResponseEntity<?> displayTaskOfAssignor(){
         try{
             // lấy ra người dùng hiện tại
             UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+            List<TaskEntity> taskEntities = taskRepo.findAllByAssignedBy(userEntity);
 
-            List<TaskEntity> taskEntities = taskRepo.findAllByAssignedTo(userEntity);
+            // sắp xếp theo thời gian công việc kết thúc muộn nhất đứng đầu.
+            taskEntities.sort(Comparator.comparing(TaskEntity::getEndDate).reversed());
             return ResponseEntity.ok(taskEntities);
 
         }catch(Exception e){

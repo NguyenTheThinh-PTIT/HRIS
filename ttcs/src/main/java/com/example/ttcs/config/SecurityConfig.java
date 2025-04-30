@@ -70,7 +70,7 @@ public class SecurityConfig{
                                 .requestMatchers(POST, "task/create").permitAll()
                                 .requestMatchers(PUT, "task/confirm_task").hasAnyAuthority("User")
                                 .requestMatchers(GET, "task/assignor").permitAll()
-                                .requestMatchers(GET, "task/assignee").permitAll()
+                                .requestMatchers(GET, "task/assignee").hasAnyAuthority("User")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
