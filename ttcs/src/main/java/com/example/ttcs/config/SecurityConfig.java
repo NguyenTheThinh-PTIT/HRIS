@@ -71,6 +71,7 @@ public class SecurityConfig{
                                 .requestMatchers(PUT, "task/confirm_task").hasAnyAuthority("User")
                                 .requestMatchers(GET, "task/assignor").permitAll()
                                 .requestMatchers(GET, "task/assignee").hasAnyAuthority("User")
+                                .requestMatchers(GET, "/task/current_user").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

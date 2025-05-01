@@ -13,5 +13,6 @@ public interface TaskRepo extends JpaRepository<TaskEntity, Long> {
     TaskEntity findOneById(Long id);
     List<TaskEntity> findAllByAssignedBy(UserEntity user);
     List<TaskEntity> findAllByAssignedTo(UserEntity user);
+    List<TaskEntity> findAllByAssignedByOrAssignedTo(UserEntity assignor, UserEntity assignee);
 
 }

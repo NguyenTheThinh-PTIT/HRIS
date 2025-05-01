@@ -28,4 +28,10 @@ public class TaskController {
     }
 
 
+    @GetMapping("/current_user")
+    public ResponseEntity<?> displayTaskOfCurrentUser(){
+        return taskService.displayAllTaskOfUserCurrent();
+    }
+
+
 }

@@ -223,4 +223,20 @@ public class TaskService {
     }
 
 
+    public ResponseEntity<?> displayAllTaskOfUserCurrent(){
+        try{
+            UserEntity userEntity = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+            List<TaskEntity> taskEntities = taskRepo.findAllByAssignedByOrAssignedTo(userEntity, userEntity);
+
+            // sắp xếp theo thời gian công việc kết thúc muộn nhất đứng đầu.
+            taskEntities.sort(Comparator.comparing(TaskEntity::getEndDate).reversed());
+            return ResponseEntity.ok(taskEntities);
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
 }
