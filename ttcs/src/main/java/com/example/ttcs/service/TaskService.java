@@ -53,6 +53,9 @@ public class TaskService {
     @Autowired
     private MinioService minioService;
 
+    @Autowired
+    private EmailService emailService;
+
     public ResponseEntity<?> createTask(TaskCreateRequest taskCreateRequest, MultipartFile documentLink){
         try{
             // xác định quyền của người dùng hiện tại.
@@ -106,6 +109,18 @@ public class TaskService {
 
             taskRepo.save(taskEntity);
 
+            // HTML nội dung email
+            String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
+                    "<p>Bạn có công việc mới cần được giao.</p>" +
+                    "<p>Vui lòng truy cập trang web TYP để xác nhận!</p>";
+
+            emailService.sendHtmlEmailWithAttachment(
+                    userEntity.getEmail(),
+                    "Thông báo tài khoản TYP",
+                    html,
+                    null
+            );
+
             // bẳt đầu chạy thời gian để kiểm tra nếu người nhận không nhận việc.
             taskScheduler.scheduleTaskConfirmationCheck(taskEntity);
             return ResponseEntity.ok("successful!");
@@ -139,6 +154,21 @@ public class TaskService {
 
             taskEntity.setStatus(confirmTaskDTO.getStatus());
             taskRepo.save(taskEntity);
+
+            // HTML nội dung email
+
+            String status = taskEntity.getStatus().equals("accepted") ? "Chấp nhận": "từ chối";
+            String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
+                    "<p>Công việc" + taskEntity.getTaskName() + " giao cho: " + taskEntity.getAssignedTo().getFullName() + "</p>" +
+                    "<p>Người dùng đã" + status + "</p>" +
+                    "<p>Vui lòng truy cập web TYP để xem chi tiết!</p>";
+
+            emailService.sendHtmlEmailWithAttachment(
+                    taskEntity.getAssignedBy().getEmail(),
+                    "Thông báo tài khoản TYP",
+                    html,
+                    null
+            );
 
             return ResponseEntity.ok("successful!");
 

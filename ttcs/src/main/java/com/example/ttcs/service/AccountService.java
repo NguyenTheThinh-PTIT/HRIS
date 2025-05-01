@@ -54,6 +54,8 @@ public class AccountService {
     @Autowired
     private MinioService minioService;
 
+    @Autowired EmailService emailService;
+
     private BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder(12);
 
     public ResponseEntity<?> createUser(UserCreateRequest userCreateRequest, MultipartFile avatar){
@@ -86,6 +88,19 @@ public class AccountService {
             userEntity.setUserTeamEntities(userTeamEntities);
 
             userRepo.save(userEntity);
+
+            // HTML nội dung email
+            String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
+                    "<p>Tài khoản TYP của bạn: " + userEntity.getUsername() + "</p>" +
+                    "<p>Mật khẩu: " + userEntity.getNumberPhone() + "@123</p>";
+
+            emailService.sendHtmlEmailWithAttachment(
+                    userEntity.getEmail(),
+                    "Thông báo tài khoản TYP",
+                    html,
+                    null
+            );
+
             return ResponseEntity.ok("successful!");
 
         }catch(Exception e){
