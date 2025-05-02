@@ -182,6 +182,14 @@ public class TaskService {
                     null
             );
 
+            // thông báo realtime
+            NotificationDTO notificationDTO = new NotificationDTO();
+            notificationDTO.setRecipientId(taskEntity.getAssignedBy().getId());
+            notificationDTO.setTitle("xác nhận " + taskEntity.getTaskName());
+            notificationDTO.setContent("Công việc bạn giao cho " + taskEntity.getAssignedTo().getFullName() + " đã " + status);
+            notificationDTO.setInfoNotification(taskEntity);
+            notificationService.sendNotification(notificationDTO);
+
             return ResponseEntity.ok("successful!");
 
         }catch (Exception e){

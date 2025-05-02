@@ -11,6 +11,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.util.UUID;
 
+import static com.example.ttcs.util.FormatFileName.normalizeFileName;
+
 @Service
 public class MinioService {
 
@@ -31,7 +33,8 @@ public class MinioService {
     public String uploadFile(MultipartFile file, String path) {
         try {
             // Tạo tên file duy nhất
-            String fileName = path + "/" + UUID.randomUUID() + "_" + file.getOriginalFilename();
+            String originalFileName = normalizeFileName(file.getOriginalFilename());
+            String fileName = path + "/" + UUID.randomUUID() + "_" + originalFileName;
 
             // Lưu file lên MinIO
             InputStream fileStream = file.getInputStream();
