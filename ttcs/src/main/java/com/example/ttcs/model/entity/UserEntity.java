@@ -97,6 +97,18 @@ public class UserEntity extends BaseEntity implements UserDetails {
     @JsonManagedReference
     private List<TaskEntity> assignedTo;
 
+    @OneToMany(mappedBy = "userEntity", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<NotificationEntity> notificationEntities;
+
+    public List<NotificationEntity> getNotificationEntities() {
+        return notificationEntities;
+    }
+
+    public void setNotificationEntities(List<NotificationEntity> notificationEntities) {
+        this.notificationEntities = notificationEntities;
+    }
+
     public List<TaskEntity> getAssignedBy() {
         return assignedBy;
     }

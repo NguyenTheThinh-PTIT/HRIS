@@ -49,6 +49,7 @@ public class SecurityConfig{
                 .authorizeHttpRequests(request -> request
                         .requestMatchers(GET, "/helloworld").permitAll()
                         .requestMatchers(POST, "/user/login").permitAll()
+                                .requestMatchers("/ws/**").permitAll() // Cho phép kết nối WebSocket
 //                        .requestMatchers(POST, "/user/create_user").permitAll() // dùng lúc đầu để tạo admin
 //                        .requestMatchers(PUT, "user/update_role").permitAll()
                         .requestMatchers(POST, "/user/create_user").hasAnyAuthority("Admin", "Manager")
@@ -72,6 +73,7 @@ public class SecurityConfig{
                                 .requestMatchers(GET, "task/assignor").permitAll()
                                 .requestMatchers(GET, "task/assignee").hasAnyAuthority("User")
                                 .requestMatchers(GET, "/task/current_user").permitAll()
+                                .requestMatchers(GET, "/notification/display").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

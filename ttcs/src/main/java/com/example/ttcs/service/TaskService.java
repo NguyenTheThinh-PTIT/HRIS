@@ -1,6 +1,7 @@
 package com.example.ttcs.service;
 
 import com.example.ttcs.model.DTO.ConfirmTaskDTO;
+import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
 import com.example.ttcs.model.entity.TaskEntity;
 import com.example.ttcs.model.entity.TeamEntity;
@@ -55,6 +56,9 @@ public class TaskService {
 
     @Autowired
     private EmailService emailService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     public ResponseEntity<?> createTask(TaskCreateRequest taskCreateRequest, MultipartFile documentLink){
         try{
@@ -120,6 +124,14 @@ public class TaskService {
                     html,
                     null
             );
+
+            // thông báo realtime
+            NotificationDTO notificationDTO = new NotificationDTO();
+            notificationDTO.setRecipientId(taskEntity.getAssignedTo().getId());
+            notificationDTO.setTitle("Bạn có công việc mới!");
+            notificationDTO.setContent(taskEntity.getTaskName());
+            notificationDTO.setInfoNotification(taskEntity);
+            notificationService.sendNotification(notificationDTO);
 
             // bẳt đầu chạy thời gian để kiểm tra nếu người nhận không nhận việc.
             taskScheduler.scheduleTaskConfirmationCheck(taskEntity);
