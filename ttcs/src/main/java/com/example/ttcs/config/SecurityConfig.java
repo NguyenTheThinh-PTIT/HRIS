@@ -70,10 +70,12 @@ public class SecurityConfig{
                         .requestMatchers(PUT, "user/update_password").permitAll()
                                 .requestMatchers(POST, "task/create").permitAll()
                                 .requestMatchers(PUT, "task/confirm_task").hasAnyAuthority("User")
+                                .requestMatchers(PUT, "task/confirm_completed_task").permitAll()
                                 .requestMatchers(GET, "task/assignor").permitAll()
                                 .requestMatchers(GET, "task/assignee").hasAnyAuthority("User")
                                 .requestMatchers(GET, "/task/current_user").permitAll()
                                 .requestMatchers(GET, "/notification/display").permitAll()
+
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

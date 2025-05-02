@@ -27,4 +27,9 @@ public class TaskApi {
         return taskService.confirmTask(confirmTaskDTO);
     }
 
+    @PutMapping("/confirm_completed_task")
+    public ResponseEntity<?> confirmComplete(@RequestBody ConfirmTaskDTO confirmTaskDTO){
+        return taskService.confirmCompleteTask(confirmTaskDTO);
+    }
+
 }

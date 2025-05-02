@@ -144,6 +144,7 @@ public class TaskService {
     }
 
 
+    // người được giao việc xác nhận xem có chấp nhận công việc được giao không.
     public ResponseEntity<?> confirmTask(ConfirmTaskDTO confirmTaskDTO){
         try{
             TaskEntity taskEntity = taskRepo.findOneById(confirmTaskDTO.getTaskId());
@@ -154,7 +155,7 @@ public class TaskService {
             }
 
             String username = infoCurrentUserService.getCurrentUsername();
-            if(username.equals(taskEntity.getAssignedTo().getUsername())){
+            if(!username.equals(taskEntity.getAssignedTo().getUsername())){
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body("bạn không được giao công việc này!");
             }
@@ -164,15 +165,73 @@ public class TaskService {
                         .body("task này đã được confirm!");
             }
 
-            taskEntity.setStatus(confirmTaskDTO.getStatus());
+            if(confirmTaskDTO.getStatus().equals("accepted") || confirmTaskDTO.getStatus().equals("rejected")){
+                taskEntity.setStatus(confirmTaskDTO.getStatus());
+            }
             taskRepo.save(taskEntity);
 
             // HTML nội dung email
-
             String status = taskEntity.getStatus().equals("accepted") ? "Chấp nhận": "từ chối";
             String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
                     "<p>Công việc" + taskEntity.getTaskName() + " giao cho: " + taskEntity.getAssignedTo().getFullName() + "</p>" +
                     "<p>Người dùng đã" + status + "</p>" +
+                    "<p>Vui lòng truy cập web TYP để xem chi tiết!</p>";
+
+            emailService.sendHtmlEmailWithAttachment(
+                    taskEntity.getAssignedBy().getEmail(),
+                    "Thông báo tài khoản TYP",
+                    html,
+                    null
+            );
+
+            // thông báo realtime
+            NotificationDTO notificationDTO = new NotificationDTO();
+            notificationDTO.setRecipientId(taskEntity.getAssignedBy().getId());
+            notificationDTO.setTitle("xác nhận " + taskEntity.getTaskName());
+            notificationDTO.setContent("Công việc bạn giao cho " + taskEntity.getAssignedTo().getFullName() + " đã " + status);
+            notificationDTO.setInfoNotification(taskEntity);
+            notificationService.sendNotification(notificationDTO);
+
+            return ResponseEntity.ok("successful!");
+
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+    // người giao việc xác nhận xem đã đã hoàn thành công việc hay chưa.
+    public ResponseEntity<?> confirmCompleteTask(ConfirmTaskDTO confirmTaskDTO){
+        try{
+            TaskEntity taskEntity = taskRepo.findOneById(confirmTaskDTO.getTaskId());
+
+            if(taskEntity == null){
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("task này không tồn tại!");
+            }
+
+            String username = infoCurrentUserService.getCurrentUsername();
+            if(!username.equals(taskEntity.getAssignedBy().getUsername())){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("bạn không giao công việc này!");
+            }
+
+            if(taskEntity.getStatus().equals("completed") || taskEntity.getStatus().equals("not_completed")){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("task này đã được confirm!");
+            }
+
+            if(confirmTaskDTO.getStatus().equals("completed") || confirmTaskDTO.getStatus().equals("not_completed")){
+                taskEntity.setStatus(confirmTaskDTO.getStatus());
+            }
+            taskRepo.save(taskEntity);
+
+            // HTML nội dung email
+            String status = taskEntity.getStatus().equals("completed") ? "Hoàn thành": "Không hoàn thành";
+            String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
+                    "<p>Công việc" + taskEntity.getTaskName() + " được giao bởi: " + taskEntity.getAssignedBy().getFullName() + "</p>" +
+                    "<p>Người giao đã" + status + "</p>" +
                     "<p>Vui lòng truy cập web TYP để xem chi tiết!</p>";
 
             emailService.sendHtmlEmailWithAttachment(

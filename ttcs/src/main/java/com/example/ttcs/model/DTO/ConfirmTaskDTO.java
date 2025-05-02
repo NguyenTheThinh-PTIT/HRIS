@@ -3,7 +3,7 @@ package com.example.ttcs.model.DTO;
 public class ConfirmTaskDTO {
 
     private Long taskId;
-    private String status; // enum(accepted, rejected)
+    private String status; // enum(accepted, rejected) với người nhận việc. enum(completed, not_completed) với người giao việc
 
     public Long getTaskId() {
         return taskId;
