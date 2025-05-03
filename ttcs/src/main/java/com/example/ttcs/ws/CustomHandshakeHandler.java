@@ -18,6 +18,7 @@ public class CustomHandshakeHandler extends DefaultHandshakeHandler {
     protected Principal determineUser(ServerHttpRequest request, WebSocketHandler wsHandler,
                                       Map<String, Object> attributes) {
         String username = (String) attributes.get("username");
+        System.out.println("Handshake user: " + username); // 👈 Log ra để kiểm tra
         if (username == null) {
             return null;
         }

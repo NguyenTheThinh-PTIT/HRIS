@@ -27,7 +27,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
         // /user/queue/... dùng để gửi riêng cho từng user
-        config.enableSimpleBroker("/topic", "/queue", "/user");
+        config.enableSimpleBroker("/topic", "/queue");
         config.setUserDestinationPrefix("/user"); // để gửi riêng cho từng user
         config.setApplicationDestinationPrefixes("/app");
     }

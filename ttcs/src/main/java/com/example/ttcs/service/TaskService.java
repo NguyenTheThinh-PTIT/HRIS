@@ -4,7 +4,6 @@ import com.example.ttcs.model.DTO.ConfirmTaskDTO;
 import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
 import com.example.ttcs.model.entity.TaskEntity;
-import com.example.ttcs.model.entity.TeamEntity;
 import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.model.entity.UserTeamEntity;
 import com.example.ttcs.repo.TaskRepo;
@@ -12,11 +11,11 @@ import com.example.ttcs.repo.TeamRepo;
 import com.example.ttcs.repo.UserRepo;
 import com.example.ttcs.repo.UserTeamRepo;
 import com.example.ttcs.service.securityService.InfoCurrentUserService;
-import com.example.ttcs.util.TaskScheduler;
+import com.example.ttcs.util.HandleCompleteTaskTimeLate;
+import com.example.ttcs.util.HandleConfirmTaskTimeLate;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.locks.ReentrantLock;
 
 @Service
 public class TaskService {
@@ -43,7 +43,10 @@ public class TaskService {
     private UserTeamRepo userTeamRepo;
 
     @Autowired
-    private TaskScheduler taskScheduler;
+    private HandleConfirmTaskTimeLate handleConfirmTaskTimeLate;
+
+    @Autowired
+    private HandleCompleteTaskTimeLate handleCompleteTaskTimeLate;
 
     @Autowired
     private InfoCurrentUserService infoCurrentUserService;
@@ -134,7 +137,10 @@ public class TaskService {
             notificationService.sendNotification(notificationDTO);
 
             // bẳt đầu chạy thời gian để kiểm tra nếu người nhận không nhận việc.
-            taskScheduler.scheduleTaskConfirmationCheck(taskEntity);
+            handleConfirmTaskTimeLate.scheduleTaskConfirmationCheck(taskEntity);
+            // bắt đầu chạy thời gian để kiểm tra nếu người giao không xác nhận sau 7 ngày kết thúc deadline
+            handleCompleteTaskTimeLate.scheduleTaskConfirmationCheck(taskEntity);
+
             return ResponseEntity.ok("successful!");
 
         }catch(Exception e){
@@ -252,6 +258,52 @@ public class TaskService {
             return ResponseEntity.ok("successful!");
 
         }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+    public ResponseEntity<?> cancelAssignment(Long taskId){
+        try{
+            TaskEntity taskEntity = taskRepo.findOneById(taskId);
+            UserEntity user = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+
+            if(!user.getUsername().equals(taskEntity.getAssignedBy().getUsername())){
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("bạn không có quyền xóa task!");
+            }
+
+            if(taskEntity == null){
+                return ResponseEntity.ok("task này đã bị xóa!");
+            }
+
+            taskRepo.delete(taskEntity);
+
+            // HTML nội dung email
+            String status = taskEntity.getStatus().equals("completed") ? "Hoàn thành": "Không hoàn thành";
+            String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
+                    "<p>Công việc" + taskEntity.getTaskName() + " được giao bởi: " + taskEntity.getAssignedBy().getFullName() + "</p>" +
+                    "<p>Người giao đã hủy</p>" +
+                    "<p>Vui lòng truy cập web TYP để xem chi tiết!</p>";
+
+            emailService.sendHtmlEmailWithAttachment(
+                    taskEntity.getAssignedBy().getEmail(),
+                    "Thông báo tài khoản TYP",
+                    html,
+                    null
+            );
+
+            // thông báo realtime
+            NotificationDTO notificationDTO = new NotificationDTO();
+            notificationDTO.setRecipientId(taskEntity.getAssignedTo().getId());
+            notificationDTO.setTitle("Hủy " + taskEntity.getTaskName());
+            notificationDTO.setContent("Công việc bạn được giao bởi " + taskEntity.getAssignedBy().getFullName() + " đã bị hủy");
+            notificationDTO.setInfoNotification(taskEntity);
+            notificationService.sendNotification(notificationDTO);
+            return ResponseEntity.ok("successful!");
+
+        }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(e.getMessage());
         }

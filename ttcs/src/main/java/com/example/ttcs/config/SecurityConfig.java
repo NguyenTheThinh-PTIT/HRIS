@@ -74,7 +74,8 @@ public class SecurityConfig{
                                 .requestMatchers(GET, "task/assignor").permitAll()
                                 .requestMatchers(GET, "task/assignee").hasAnyAuthority("User")
                                 .requestMatchers(GET, "/task/current_user").permitAll()
-                                .requestMatchers(GET, "/notification/display").permitAll()
+                                .requestMatchers(DELETE, "task/cancel/{taskId}").permitAll()
+                        .requestMatchers(GET, "/notification/display").permitAll()
 
                         .anyRequest().authenticated()
                 )

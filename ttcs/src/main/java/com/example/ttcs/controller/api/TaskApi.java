@@ -32,4 +32,9 @@ public class TaskApi {
         return taskService.confirmCompleteTask(confirmTaskDTO);
     }
 
+    @DeleteMapping("/cancel/{taskId}")
+    public ResponseEntity<?> cancelAssignment(@PathVariable Long taskId){
+        return taskService.cancelAssignment(taskId);
+    }
+
 }
