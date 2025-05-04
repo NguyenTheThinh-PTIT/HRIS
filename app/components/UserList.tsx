@@ -15,13 +15,40 @@ interface UserData {
   phone: string;
   joinDate: string;
   status: string;
+  avatarUrl?: string;
+  roles?: string[];
+}
+
+// API Response Interface
+interface ApiUserData {
+  id: number;
+  fullName: string;
+  email: string;
+  studentCode: string;
+  birthDate: string;
+  sex: string;
+  numberPhone: string;
+  workplace: string;
+  maritalStatus: string;
+  nation: string;
+  religion: string;
+  originalPlace: string;
+  currentResidence: string;
+  interest: string;
+  favoriteColor: string;
+  favoriteFood: string;
+  avatarUrl: string;
+  status: string;
+  isDelete: number;
+  roles: string[];
+  userTeamEntities: any[];
 }
 
 /**
  * UserList component - Hiển thị danh sách nhân sự theo thiết kế mẫu Figma
  */
 const UserList: React.FC = () => {
-  const [userType, setUserType] = useState<string>('trưởng nhóm');
+  const [userType, setUserType] = useState<string>('all');
   const [searchText, setSearchText] = useState<string>('');
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -45,16 +72,18 @@ const UserList: React.FC = () => {
       
       // Chuyển đổi dữ liệu API thành định dạng UserData
       if (Array.isArray(response)) {
-        const formattedData: UserData[] = response.map((user: any, index: number) => ({
-          key: user.id?.toString() || String(index),
-          id: String(user.id).padStart(6, '0'),
+        const formattedData: UserData[] = response.map((user: ApiUserData) => ({
+          key: user.id.toString(),
+          id: user.id.toString().padStart(6, '0'),
           name: user.fullName || 'Chưa cập nhật',
           department: user.workplace || 'Chưa phân công',
-          position: user.position || 'Chưa phân công',
+          position: user.sex === 'Nam' ? 'Nhân viên nam' : 'Nhân viên nữ', // Gán vị trí dựa trên giới tính hoặc thông tin khác
           email: user.email || '',
           phone: user.numberPhone || '',
           joinDate: user.birthDate || '',
-          status: user.status || 'Đang làm việc',
+          status: user.maritalStatus || 'Đang làm việc',
+          avatarUrl: user.avatarUrl || '',
+          roles: user.roles || []
         }));
         
         setUsers(formattedData);
@@ -71,12 +100,26 @@ const UserList: React.FC = () => {
     }
   };
 
-  // Lọc users dựa trên searchText
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchText.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchText.toLowerCase()) ||
-    user.id.toLowerCase().includes(searchText.toLowerCase())
-  );
+  // Lọc users dựa trên searchText và userType
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = 
+      user.name.toLowerCase().includes(searchText.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchText.toLowerCase()) ||
+      user.id.toLowerCase().includes(searchText.toLowerCase());
+    
+    if (userType === 'all') return matchesSearch;
+    
+    // Lọc theo vai trò
+    if (userType === 'admin') {
+      return matchesSearch && user.roles?.includes('Admin');
+    } else if (userType === 'leader') {
+      return matchesSearch && user.roles?.some(role => role.toLowerCase().includes('leader') || role.toLowerCase().includes('trưởng'));
+    } else if (userType === 'member') {
+      return matchesSearch && user.roles?.includes('User') && !user.roles?.includes('Admin');
+    }
+    
+    return matchesSearch;
+  });
 
   // Tính toán dữ liệu hiển thị trên trang hiện tại
   const paginatedUsers = filteredUsers.slice(
@@ -158,6 +201,14 @@ const UserList: React.FC = () => {
       dataIndex: 'position',
       key: 'position',
       width: '10%',
+      render: (_: string, record: UserData) => {
+        if (record.roles?.includes('Admin')) {
+          return 'Quản trị viên';
+        } else if (record.roles?.some(role => role.toLowerCase().includes('leader'))) {
+          return 'Trưởng nhóm';
+        }
+        return record.position;
+      }
     },
     {
       title: 'Email',
@@ -172,21 +223,23 @@ const UserList: React.FC = () => {
       width: '10%',
     },
     {
-      title: 'Ngày gia nhập',
-      dataIndex: 'joinDate',
-      key: 'joinDate',
-      width: '10%',
-    },
-    {
-      title: 'Trạng thái làm việc',
+      title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
       width: '12%',
-      render: (text: string) => (
-        <Tag color={text === 'Đang làm việc' ? 'success' : 'error'}>
-          {text}
-        </Tag>
-      ),
+      render: (text: string) => {
+        let color = 'green';
+        if (text === 'Đã kết hôn') {
+          color = 'blue';
+        } else if (text === 'Ly hôn') {
+          color = 'red';
+        }
+        return (
+          <Tag color={color}>
+            {text}
+          </Tag>
+        );
+      },
     },
     {
       title: 'Hành động',
@@ -235,26 +288,6 @@ const UserList: React.FC = () => {
     },
   ];
 
-  // Cột cho bảng chọn người dùng
-  const userSelectColumns = [
-    { title: 'Mã nhân sự', dataIndex: 'id', width: '15%' },
-    { title: 'Họ và tên', dataIndex: 'name', width: '25%' },
-    { title: 'Email', dataIndex: 'email', width: '35%' },
-    { 
-      title: 'Hành động', 
-      width: '25%',
-      render: (_: any, record: UserData) => (
-        <Button 
-          type="primary" 
-          onClick={() => handleAddUserToTeam(record)}
-          icon={<TeamOutlined />}
-        >
-          Chọn
-        </Button>
-      )
-    }
-  ];
-
   // Menu thêm mới
   const addMenu = (
     <Menu>
@@ -299,10 +332,10 @@ const UserList: React.FC = () => {
         onChange={e => setUserType(e.target.value)}
         style={{ marginBottom: '16px' }}
       >
-        <Radio.Button value="quản trị viên">Quản trị viên</Radio.Button>
-        <Radio.Button value="trưởng nhóm">Trưởng nhóm</Radio.Button>
-        <Radio.Button value="thành viên">Thành viên</Radio.Button>
-        <Radio.Button value="khác">Khác</Radio.Button>
+        <Radio.Button value="all">Tất cả</Radio.Button>
+        <Radio.Button value="admin">Quản trị viên</Radio.Button>
+        <Radio.Button value="leader">Trưởng nhóm</Radio.Button>
+        <Radio.Button value="member">Thành viên</Radio.Button>
       </Radio.Group>
 
       <Table 
