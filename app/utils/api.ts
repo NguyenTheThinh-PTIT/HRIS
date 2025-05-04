@@ -3,21 +3,13 @@ import { getAuthToken } from './auth';
 import { store } from '../store';
 import { clearCredentials } from '../store/authSlice';
 
-// Check if code is running in a browser environment
-const isBrowser = typeof window !== 'undefined';
-
-// Get the current origin for CORS requests
-const origin = isBrowser ? window.location.origin : 'http://localhost:5173';
-
 // Create axios instance with direct connection to backend
 const api = axios.create({
   baseURL: 'http://localhost:8080',
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    'Origin': origin
+    'Accept': 'application/json'
   },
-  withCredentials: false, // Changed to false until backend CORS is properly configured
+  withCredentials: true, // Bật để hỗ trợ cookie và session
   timeout: 10000, // 10 seconds timeout
 });
 
@@ -29,6 +21,18 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    
+    // Chỉ thêm Content-Type nếu không phải là FormData
+    if (!config.headers['Content-Type'] && !(config.data instanceof FormData)) {
+      config.headers['Content-Type'] = 'application/json';
+    }
+    
+    // Nếu là FormData, để axios tự động thiết lập boundary
+    if (config.data instanceof FormData) {
+      // Xóa Content-Type để axios tự thiết lập đúng boundary
+      delete config.headers['Content-Type'];
+    }
+    
     return config;
   },
   (error) => {
@@ -47,9 +51,10 @@ api.interceptors.response.use(
     if (error.response) {
       // Server error (status code not in 2xx range)
       console.error('API Error:', error.response.data);
+      console.error('Status code:', error.response.status);
 
       // Handle 401 (Unauthorized) - token expired
-      if (error.response.status === 401 && isBrowser) {
+      if (error.response.status === 401) {
         // Sử dụng redux thay vì localStorage
         store.dispatch(clearCredentials());
         // Redirect to login page
@@ -79,22 +84,8 @@ export const apiService = {
 
   // Thêm hỗ trợ form-data:
   postFormData: (url: string, formData: FormData, params?: any) =>
-    api.post(url, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      params
-    }),
+    api.post(url, formData, { params }),
 
   putFormData: (url: string, formData: FormData, params?: any) =>
-    api.put(url, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      params
-    }),
-
-  // ví dụ cho việc upload file
-//   const formData = new FormData();
-// formData.append('file', selectedFile);
-// formData.append('description', 'Tệp nộp bài');
-
-// await apiService.postFormData('/upload', formData, { userId: 123 });
-
+    api.put(url, formData, { params }),
 };

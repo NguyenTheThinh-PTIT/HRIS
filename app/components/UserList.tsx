@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Input, Button, Space, Radio, Tag, Pagination } from 'antd';
-import { SearchOutlined, PlusOutlined, FilterOutlined, FileExcelOutlined } from '@ant-design/icons';
-import { fetchUsers } from '~/services/userService';
+import { Table, Input, Button, Space, Radio, Tag, Pagination, Dropdown, message, Modal, Form, Popconfirm } from 'antd';
+import { SearchOutlined, PlusOutlined, FilterOutlined, FileExcelOutlined, TeamOutlined, EllipsisOutlined, UserAddOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { fetchUsers, deleteUser } from '~/services/userService';
+import AddUserToTeamFromUserList from '~/components/AddUserToTeamFromUserList';
+import { Menu } from 'antd';
 
 interface UserData {
   key: string;
@@ -25,55 +27,49 @@ const UserList: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
+  const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
+  const [isAddToTeamModalVisible, setIsAddToTeamModalVisible] = useState<boolean>(false);
+  const [isAddMenuVisible, setIsAddMenuVisible] = useState<boolean>(false);
+  const [isUserSelectionMode, setIsUserSelectionMode] = useState<boolean>(false);
 
   // Tải dữ liệu users từ API backend
   useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        setLoading(true);
-        // Gọi API để lấy danh sách người dùng
-        const response = await fetchUsers();
-        
-        // Chuyển đổi dữ liệu API thành định dạng UserData
+    loadUsers();
+  }, []);
+  
+  const loadUsers = async () => {
+    try {
+      setLoading(true);
+      // Gọi API để lấy danh sách người dùng
+      const response = await fetchUsers();
+      
+      // Chuyển đổi dữ liệu API thành định dạng UserData
+      if (Array.isArray(response)) {
         const formattedData: UserData[] = response.map((user: any, index: number) => ({
           key: user.id?.toString() || String(index),
           id: String(user.id).padStart(6, '0'),
           name: user.fullName || 'Chưa cập nhật',
-          department: user.workplace || 'Phòng ban quản lý',
-          position: 'Quản lý', // Thông tin mặc định hoặc lấy từ API
+          department: user.workplace || 'Chưa phân công',
+          position: user.position || 'Chưa phân công',
           email: user.email || '',
           phone: user.numberPhone || '',
-          joinDate: '12/10/2008', // Thông tin mặc định hoặc lấy từ API
+          joinDate: user.birthDate || '',
           status: user.status || 'Đang làm việc',
         }));
         
         setUsers(formattedData);
-      } catch (error) {
-        console.error('Không thể tải dữ liệu người dùng:', error);
-        
-        // Fallback dữ liệu mẫu nếu API có vấn đề
-        const mockUsers: UserData[] = [];
-        for (let i = 0; i < 10; i++) {
-          mockUsers.push({
-            key: i.toString(),
-            id: String(i+1).padStart(6, '0'),
-            name: 'Nguyễn Thế Thịnh',
-            department: 'Phòng ban quản lý',
-            position: 'Quản lý',
-            email: 'ThinhNT@gmail.com',
-            phone: '0123456789',
-            joinDate: '12/10/2008',
-            status: 'Đang làm việc',
-          });
-        }
-        setUsers(mockUsers);
-      } finally {
-        setLoading(false);
+      } else {
+        message.error('Không thể tải dữ liệu người dùng. Vui lòng thử lại sau.');
+        setUsers([]);
       }
-    };
-    
-    loadUsers();
-  }, []);
+    } catch (error) {
+      console.error('Không thể tải dữ liệu người dùng:', error);
+      message.error('Không thể tải dữ liệu người dùng. Vui lòng thử lại sau.');
+      setUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Lọc users dựa trên searchText
   const filteredUsers = users.filter(user => 
@@ -87,6 +83,54 @@ const UserList: React.FC = () => {
     (currentPage - 1) * pageSize, 
     currentPage * pageSize
   );
+
+  // Hiển thị menu thêm mới
+  const showAddMenu = () => {
+    setIsAddMenuVisible(true);
+  };
+
+  // Xử lý thêm người dùng mới
+  const handleAddNewUser = () => {
+    // Xử lý thêm người dùng mới, có thể hiển thị modal form đăng ký
+    message.info('Chức năng thêm người dùng mới sẽ được triển khai sau');
+    setIsAddMenuVisible(false);
+  };
+
+  // Xử lý thêm người dùng vào team
+  const handleAddUserToTeam = (user: UserData) => {
+    setSelectedUser(user);
+    setIsAddToTeamModalVisible(true);
+    setIsAddMenuVisible(false);
+  };
+
+  // Xử lý thêm người dùng vào team từ danh sách
+  const handleAddToTeamFromList = () => {
+    setIsUserSelectionMode(true);
+    setIsAddToTeamModalVisible(true);
+    setSelectedUser(null);
+  };
+
+  // Xử lý khi thêm người dùng vào team thành công
+  const handleAddToTeamSuccess = () => {
+    setIsAddToTeamModalVisible(false);
+    setSelectedUser(null);
+    message.success(`Đã thêm ${selectedUser?.name || 'người dùng'} vào đội nhóm thành công!`);
+  };
+
+  // Xử lý xóa người dùng
+  const handleDeleteUser = async (userId: string) => {
+    try {
+      setLoading(true);
+      await deleteUser(userId);
+      message.success('Xóa người dùng thành công');
+      loadUsers(); // Tải lại danh sách sau khi xóa
+    } catch (error) {
+      console.error('Không thể xóa người dùng:', error);
+      message.error('Không thể xóa người dùng. Vui lòng thử lại sau.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Định nghĩa cột cho table
   const columns = [
@@ -148,11 +192,80 @@ const UserList: React.FC = () => {
       title: 'Hành động',
       key: 'action',
       width: '10%',
-      render: () => (
-        <Button size="small" type="default">Cập nhật</Button>
+      render: (_: any, record: UserData) => (
+        <Dropdown
+          overlay={
+            <Menu>
+              <Menu.Item 
+                key="addToTeam" 
+                icon={<TeamOutlined />}
+                onClick={() => handleAddUserToTeam(record)}
+              >
+                Thêm vào đội nhóm
+              </Menu.Item>
+              <Menu.Item 
+                key="update" 
+                icon={<EditOutlined />}
+                onClick={() => message.info(`Sửa thông tin người dùng ${record.name}`)}
+              >
+                Cập nhật
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item 
+                key="delete" 
+                danger 
+                icon={<DeleteOutlined />}
+                onClick={() => Modal.confirm({
+                  title: 'Xác nhận xóa người dùng',
+                  content: `Bạn có chắc chắn muốn xóa người dùng ${record.name}?`,
+                  onOk: () => handleDeleteUser(record.key),
+                  okText: 'Xóa',
+                  cancelText: 'Hủy',
+                })}
+              >
+                Xóa
+              </Menu.Item>
+            </Menu>
+          }
+          trigger={['click']}
+        >
+          <Button type="link" icon={<EllipsisOutlined />} />
+        </Dropdown>
       ),
     },
   ];
+
+  // Cột cho bảng chọn người dùng
+  const userSelectColumns = [
+    { title: 'Mã nhân sự', dataIndex: 'id', width: '15%' },
+    { title: 'Họ và tên', dataIndex: 'name', width: '25%' },
+    { title: 'Email', dataIndex: 'email', width: '35%' },
+    { 
+      title: 'Hành động', 
+      width: '25%',
+      render: (_: any, record: UserData) => (
+        <Button 
+          type="primary" 
+          onClick={() => handleAddUserToTeam(record)}
+          icon={<TeamOutlined />}
+        >
+          Chọn
+        </Button>
+      )
+    }
+  ];
+
+  // Menu thêm mới
+  const addMenu = (
+    <Menu>
+      <Menu.Item key="addUser" icon={<UserAddOutlined />} onClick={handleAddNewUser}>
+        Thêm người dùng mới
+      </Menu.Item>
+      <Menu.Item key="addToTeam" icon={<TeamOutlined />} onClick={handleAddToTeamFromList}>
+        Thêm người dùng vào đội nhóm
+      </Menu.Item>
+    </Menu>
+  );
 
   return (
     <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '20px' }}>
@@ -173,7 +286,11 @@ const UserList: React.FC = () => {
         <Space>
           <Button icon={<FilterOutlined />}>Thêm bộ lọc</Button>
           <Button icon={<FileExcelOutlined />}>Xuất excel</Button>
-          <Button type="primary" icon={<PlusOutlined />}>Thêm mới</Button>
+          <Dropdown overlay={addMenu} trigger={['click']}>
+            <Button type="primary" icon={<PlusOutlined />} onClick={showAddMenu}>
+              Thêm mới
+            </Button>
+          </Dropdown>
         </Space>
       </div>
 
@@ -217,6 +334,27 @@ const UserList: React.FC = () => {
           simple
         />
       </div>
+
+      {/* Modal thêm người dùng vào team */}
+      {isAddToTeamModalVisible && (
+        <AddUserToTeamFromUserList
+          visible={isAddToTeamModalVisible}
+          onClose={() => {
+            setIsAddToTeamModalVisible(false);
+            setSelectedUser(null);
+            setIsUserSelectionMode(false);
+          }}
+          onSuccess={handleAddToTeamSuccess}
+          userId={selectedUser?.key || ''}
+          userName={selectedUser?.name || ''}
+          showUserSelection={isUserSelectionMode}
+          users={isUserSelectionMode ? users : []}
+          onUserSelected={(user) => {
+            setSelectedUser(user);
+            setIsUserSelectionMode(false);
+          }}
+        />
+      )}
     </div>
   );
 };
