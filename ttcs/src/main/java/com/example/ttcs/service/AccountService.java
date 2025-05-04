@@ -58,19 +58,17 @@ public class AccountService {
 
     private BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder(12);
 
-    public ResponseEntity<?> createUser(UserCreateRequest userCreateRequest, MultipartFile avatar){
-        try{
-            String avatarUrl = minioService.uploadFile(avatar,  "avatar/" + userCreateRequest.getEmail());
 
-            // thông tin người dùng
-            UserEntity userEntity = modelMapper.map(userCreateRequest, UserEntity.class);
-            userEntity.setUsername(userEntity.getEmail());
-            userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getNumberPhone() + "@123"));
-            userEntity.setRoles(List.of("User"));
-            userEntity.setAvatarUrl(avatarUrl);
+    public UserEntity handleCreateUser(UserCreateRequest userCreateRequest){
+        // thông tin người dùng
+        UserEntity userEntity = modelMapper.map(userCreateRequest, UserEntity.class);
+        userEntity.setUsername(userEntity.getEmail());
+        userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getNumberPhone() + "@123"));
+        userEntity.setRoles(List.of("User"));
 
-            // thông tin công việc
-            List<UserTeamEntity> userTeamEntities = new ArrayList<>();
+        // thông tin công việc
+        List<UserTeamEntity> userTeamEntities = new ArrayList<>();
+        if(userCreateRequest.getListUserTeamDTO() != null && !userCreateRequest.getListUserTeamDTO().isEmpty()){
             for(AddUserTeamDTO userTeamDTO: userCreateRequest.getListUserTeamDTO()){
                 UserTeamEntity userTeamEntity = modelMapper.map(userTeamDTO, UserTeamEntity.class);
                 userTeamEntity.setId(null); // vì modelMapper trong class có mối quan hệ phức tạp (chứa nhiều manytoone) thì sẽ có trường hợp tự sinh ra id, do modelmapper không biết gì về vòng đời Entity
@@ -85,7 +83,18 @@ public class AccountService {
 
                 userTeamEntities.add(userTeamEntity);
             }
-            userEntity.setUserTeamEntities(userTeamEntities);
+        }
+        userEntity.setUserTeamEntities(userTeamEntities);
+
+        return userEntity;
+    }
+
+
+    public ResponseEntity<?> createUser(UserCreateRequest userCreateRequest, MultipartFile avatar){
+        try{
+            String avatarUrl = minioService.uploadFile(avatar,  "avatar/" + userCreateRequest.getEmail());
+            UserEntity userEntity = handleCreateUser(userCreateRequest);
+            userEntity.setAvatarUrl(avatarUrl);
 
             userRepo.save(userEntity);
 

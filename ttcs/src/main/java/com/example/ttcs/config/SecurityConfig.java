@@ -54,6 +54,7 @@ public class SecurityConfig{
 //                        .requestMatchers(PUT, "user/update_role").permitAll()
                         .requestMatchers(POST, "/user/create_user").hasAnyAuthority("Admin", "Manager")
                         .requestMatchers(PUT, "/user/update_role").hasAnyAuthority("Admin")
+                        .requestMatchers(POST, "/user/create_by_excel").hasAnyAuthority("Admin")
                                 .requestMatchers(POST, "/team/create_team").hasAnyAuthority("Admin", "Manager")
                                 .requestMatchers(PUT, "/team/update_team").hasAnyAuthority("Admin")
                                 .requestMatchers(GET, "team/display/all").permitAll()
