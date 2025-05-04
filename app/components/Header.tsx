@@ -51,9 +51,20 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       try {
         setLoading(true);
         const userInfo = await fetchCurrentUserInfo();
+        
+        // Xử lý đường dẫn ảnh đại diện
+        let avatarUrl = userInfo.avatarUrl;
+        if (avatarUrl && !avatarUrl.startsWith('http')) {
+          if (avatarUrl.startsWith('/')) {
+            avatarUrl = `http://localhost:8080${avatarUrl}`;
+          } else {
+            avatarUrl = `http://localhost:8080/${avatarUrl}`;
+          }
+        }
+        
         setUserDetail({
           fullName: userInfo.fullName,
-          avatarUrl: userInfo.avatarUrl
+          avatarUrl: avatarUrl
         });
       } catch (error) {
         console.error('Không thể tải thông tin người dùng:', error);

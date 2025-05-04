@@ -4,15 +4,41 @@ import {
   Card, Form, Input, Button, Row, Col, Select, DatePicker, 
   Typography, Tabs, message, Upload, Spin, Divider
 } from 'antd';
-import { ArrowLeftOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, SaveOutlined, UploadOutlined, LoadingOutlined } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
 import { selectIsAuthenticated } from '~/store/authSlice';
-import { fetchCurrentUserInfo, updateCurrentUserInfo, type CurrentUserInfo } from '~/services/userService';
+import { fetchCurrentUserInfo, updateUserWithAvatar } from '~/services/userService';
+import { getAuthToken } from '~/utils/auth';
+import type { RcFile, UploadFile, UploadProps } from 'antd/es/upload/interface';
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
 const { Option } = Select;
+
+// Interface cho thông tin chi tiết người dùng hiện tại
+interface CurrentUserInfo {
+  id: number;
+  fullName: string;
+  email: string;
+  studentCode: string;
+  birthDate: string;
+  sex: string;
+  numberPhone: string;
+  workplace: string;
+  maritalStatus: string;
+  nation: string;
+  religion: string;
+  originalPlace: string;
+  currentResidence: string;
+  interest: string;
+  favoriteColor: string;
+  favoriteFood: string;
+  avatarUrl: string;
+  status: string;
+  isDelete: number;
+  userTeamEntities: any[];
+}
 
 /**
  * UserProfile - Trang hiển thị và chỉnh sửa thông tin chi tiết người dùng
@@ -26,6 +52,9 @@ export default function UserProfile() {
   const [messageApi, contextHolder] = message.useMessage();
   const [activeTab, setActiveTab] = useState<string>('general');
   const [saving, setSaving] = useState<boolean>(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [uploadLoading, setUploadLoading] = useState<boolean>(false);
 
   // Kiểm tra xác thực và chuyển hướng nếu chưa đăng nhập
   useEffect(() => {
@@ -47,6 +76,25 @@ export default function UserProfile() {
           ...data,
           birthDate: data.birthDate ? dayjs(data.birthDate) : null,
         });
+        
+        // Cập nhật ảnh đại diện nếu có
+        if (data.avatarUrl) {
+          console.log('Đường dẫn avatar từ API:', data.avatarUrl);
+          
+          // Kiểm tra nếu đường dẫn đã có http/https, sử dụng trực tiếp
+          // Nếu không, thêm base URL
+          let fullAvatarUrl = data.avatarUrl;
+          if (data.avatarUrl && !data.avatarUrl.startsWith('http')) {
+            if (data.avatarUrl.startsWith('/')) {
+              fullAvatarUrl = `http://localhost:8080${data.avatarUrl}`;
+            } else {
+              fullAvatarUrl = `http://localhost:8080/${data.avatarUrl}`;
+            }
+          }
+          
+          console.log('Đường dẫn avatar đầy đủ:', fullAvatarUrl);
+          setImageUrl(fullAvatarUrl);
+        }
       } catch (error) {
         console.error('Không thể tải thông tin người dùng:', error);
         messageApi.error('Không thể tải thông tin người dùng');
@@ -60,6 +108,33 @@ export default function UserProfile() {
     }
   }, [isAuth, form]);
 
+  // Xử lý trước khi upload ảnh
+  const beforeUpload = (file: RcFile) => {
+    // Kiểm tra loại file
+    const isImage = file.type.startsWith('image/');
+    if (!isImage) {
+      messageApi.error('Bạn chỉ có thể tải lên file ảnh!');
+      return Upload.LIST_IGNORE;
+    }
+    
+    // Kiểm tra kích thước file (giới hạn ở 5MB)
+    const isLt5M = file.size / 1024 / 1024 < 5;
+    if (!isLt5M) {
+      messageApi.error('Ảnh phải có kích thước nhỏ hơn 5MB!');
+      return Upload.LIST_IGNORE;
+    }
+    
+    // Tạo URL tạm thời để hiển thị ảnh đại diện
+    setImageUrl(URL.createObjectURL(file));
+    setImageFile(file);
+    
+    // Hiển thị thông báo đã chọn file
+    messageApi.success(`Đã chọn ảnh: ${file.name}`);
+    
+    // Return false để ngăn Upload component tự động upload
+    return false;
+  };
+
   // Xử lý khi form được submit
   const handleSubmit = async (values: any) => {
     try {
@@ -71,14 +146,35 @@ export default function UserProfile() {
         birthDate: values.birthDate ? values.birthDate.format('YYYY-MM-DD') : null,
       };
       
-      // Gọi API cập nhật thông tin
-      await updateCurrentUserInfo(formattedValues);
+      console.log('Đang lưu thông tin người dùng...', formattedValues);
+      console.log('Có ảnh mới:', imageFile ? 'Có' : 'Không');
+      
+      // Gọi API cập nhật thông tin người dùng (với hoặc không có ảnh)
+      const updatedUserData = await updateUserWithAvatar(formattedValues, imageFile || undefined);
+      
+      // Cập nhật state với dữ liệu mới
+      setUserInfo(updatedUserData);
+      
+      // Cập nhật URL ảnh từ API response
+      if (updatedUserData.avatarUrl) {
+        // Xử lý đường dẫn ảnh như khi load dữ liệu
+        let fullAvatarUrl = updatedUserData.avatarUrl;
+        if (updatedUserData.avatarUrl && !updatedUserData.avatarUrl.startsWith('http')) {
+          if (updatedUserData.avatarUrl.startsWith('/')) {
+            fullAvatarUrl = `http://localhost:8080${updatedUserData.avatarUrl}`;
+          } else {
+            fullAvatarUrl = `http://localhost:8080/${updatedUserData.avatarUrl}`;
+          }
+        }
+        
+        console.log('Ảnh đại diện mới sau cập nhật:', fullAvatarUrl);
+        setImageUrl(fullAvatarUrl);
+      }
+      
+      // Reset file state sau khi đã cập nhật
+      setImageFile(null);
+      
       messageApi.success('Thông tin đã được cập nhật thành công');
-      
-      // Tải lại thông tin người dùng
-      const updatedUserInfo = await fetchCurrentUserInfo();
-      setUserInfo(updatedUserInfo);
-      
     } catch (error) {
       console.error('Lỗi khi cập nhật thông tin:', error);
       messageApi.error('Không thể cập nhật thông tin. Vui lòng thử lại sau.');
@@ -86,11 +182,19 @@ export default function UserProfile() {
       setSaving(false);
     }
   };
-
+  
   // Quay lại trang trước đó
   const goBack = () => {
     navigate(-1);
   };
+  
+  // Custom upload button
+  const uploadButton = (
+    <div>
+      {uploadLoading ? <LoadingOutlined /> : <UploadOutlined />}
+      <div style={{ marginTop: 8 }}>Thay đổi ảnh</div>
+    </div>
+  );
 
   // Nếu đang tải dữ liệu, hiển thị spinner
   if (loading) {
@@ -141,43 +245,40 @@ export default function UserProfile() {
                 <Col span={6}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ marginBottom: '16px' }}>
-                      {userInfo?.avatarUrl ? (
-                        <img 
-                          src={userInfo.avatarUrl} 
-                          alt="Avatar" 
-                          style={{ 
-                            width: '150px', 
-                            height: '150px', 
-                            objectFit: 'cover',
-                            borderRadius: '4px',
-                            border: '1px solid #f0f0f0'
-                          }} 
-                        />
-                      ) : (
-                        <div 
-                          style={{ 
-                            width: '150px', 
-                            height: '150px', 
-                            background: '#f5f5f5',
-                            borderRadius: '4px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '32px',
-                            color: '#bbb',
-                            margin: '0 auto'
-                          }}
-                        >
-                          No Image
-                        </div>
-                      )}
+                      <Upload
+                        name="avatar"
+                        listType="picture-card"
+                        className="avatar-uploader"
+                        showUploadList={false}
+                        beforeUpload={beforeUpload}
+                        accept="image/*"
+                      >
+                        {imageUrl ? (
+                          <img 
+                            src={imageUrl} 
+                            alt="Avatar" 
+                            style={{ 
+                              width: '100%', 
+                              height: '100%', 
+                              objectFit: 'cover',
+                              borderRadius: '4px'
+                            }} 
+                            onError={(e) => {
+                              // Hiển thị ảnh mặc định khi có lỗi
+                              console.error('Lỗi tải hình ảnh:', e);
+                              (e.target as HTMLImageElement).onerror = null;
+                              (e.target as HTMLImageElement).src = 'https://via.placeholder.com/200x200?text=Avatar';
+                            }}
+                          />
+                        ) : (
+                          uploadButton
+                        )}
+                      </Upload>
                     </div>
-                    <Upload 
-                      showUploadList={false}
-                      beforeUpload={() => false}
-                    >
-                      <Button icon={<UploadOutlined />}>Thay đổi ảnh</Button>
-                    </Upload>
+                    <Text type="secondary">
+                      Kích thước tối đa: 5MB<br />
+                      Định dạng: JPG, PNG
+                    </Text>
                   </div>
                 </Col>
                 
