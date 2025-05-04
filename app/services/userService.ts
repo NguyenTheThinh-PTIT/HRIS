@@ -83,6 +83,8 @@ export const updateUserWithAvatar = async (
   avatarFile?: File
 ): Promise<CurrentUserInfo> => {
   try {
+    console.log('Updating user with data:', userData);
+    
     // If no avatar file, use regular update
     if (!avatarFile) {
       return await updateCurrentUserInfo(userData);
@@ -94,49 +96,94 @@ export const updateUserWithAvatar = async (
     // Add the avatar file with the key "file"
     formData.append('file', avatarFile);
     
-    // Add metadata dưới dạng JSON string
-    const metadata = JSON.stringify(userData);
+    // Prepare clean data object with only the fields that should be sent to the API
+    const cleanUserData = {
+      fullName: userData.fullName || '',
+      email: userData.email || '',
+      birthDate: userData.birthDate || '',
+      sex: userData.sex || '',
+      numberPhone: userData.numberPhone || '',
+      workplace: userData.workplace || '',
+      maritalStatus: userData.maritalStatus || '',
+      nation: userData.nation || '',
+      religion: userData.religion || '',
+      originalPlace: userData.originalPlace || '',
+      currentResidence: userData.currentResidence || '',
+      interest: userData.interest || '',
+      favoriteColor: userData.favoriteColor || '',
+      favoriteFood: userData.favoriteFood || ''
+    };
+    
+    // Add metadata as JSON string
+    const metadata = JSON.stringify(cleanUserData);
     formData.append('metadata', metadata);
     
-    console.log('Đang gửi yêu cầu cập nhật thông tin người dùng với avatar...');
-    console.log('File:', avatarFile.name, avatarFile.type, avatarFile.size);
-    console.log('Metadata:', metadata);
+    console.log('Sending avatar update request with metadata:', metadata);
+    console.log('File details:', avatarFile.name, avatarFile.type, avatarFile.size);
     
-    // Sử dụng XMLHttpRequest để gửi yêu cầu multipart/form-data
+    // Using XMLHttpRequest for multipart/form-data
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', 'http://localhost:8080/user/update_user_current', true);
       
-      // Thêm header xác thực 
+      // Add authentication header
       const token = getAuthToken();
       if (token) {
         xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       }
       
-      // Xử lý sự kiện hoàn thành
-      xhr.onload = function() {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const response = JSON.parse(xhr.responseText);
-            console.log('Cập nhật thành công, dữ liệu trả về:', response);
-            resolve(response);
-          } catch (e) {
-            console.error('Lỗi parse JSON:', e);
-            reject(new Error('Lỗi parse JSON response'));
+      // Setup response handlers
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          console.log('Response headers:', xhr.getAllResponseHeaders());
+          console.log('Response status:', xhr.status);
+          
+          if (xhr.responseText) {
+            console.log('Response text:', xhr.responseText.substring(0, 200) + 
+                        (xhr.responseText.length > 200 ? '...' : ''));
           }
-        } else {
-          console.error('Lỗi API:', xhr.status, xhr.statusText, xhr.responseText);
-          reject(new Error(`HTTP Error: ${xhr.status}`));
         }
       };
       
-      // Xử lý lỗi kết nối
-      xhr.onerror = function() {
-        console.error('Lỗi kết nối mạng');
-        reject(new Error('Lỗi kết nối mạng'));
+      xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            // First try to parse as JSON
+            if (xhr.responseText && xhr.responseText.trim()) {
+              const response = JSON.parse(xhr.responseText);
+              console.log('Update successful, returned data:', response);
+              resolve(response);
+            } else {
+              // If empty response but successful status, fetch updated user info
+              console.log('Empty response with successful status, fetching current user info');
+              fetchCurrentUserInfo().then(resolve).catch(reject);
+            }
+          } catch (e) {
+            console.error('Error parsing JSON response:', e);
+            
+            // If can't parse JSON but request was successful, fetch fresh data
+            console.log('Could not parse response, fetching fresh user data');
+            fetchCurrentUserInfo().then(resolve).catch(reject);
+          }
+        } else {
+          console.error('API Error:', xhr.status, xhr.statusText);
+          console.error('Response:', xhr.responseText);
+          reject(new Error(`HTTP Error: ${xhr.status}, ${xhr.statusText}`));
+        }
       };
       
-      // Gửi form data
+      xhr.onerror = function() {
+        console.error('Network connection error');
+        reject(new Error('Network connection error'));
+      };
+      
+      xhr.timeout = 30000; // 30 seconds timeout
+      xhr.ontimeout = function() {
+        console.error('Request timed out');
+        reject(new Error('Request timed out, please try again'));
+      };
+      
+      // Send the form data
       xhr.send(formData);
     });
   } catch (error) {

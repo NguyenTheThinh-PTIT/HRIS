@@ -1,12 +1,12 @@
 import { apiService } from '~/utils/api';
 
 /**
- * Fetch all teams
+ * Fetch all teams from the display endpoint
  * @returns Promise with teams array
  */
 export const fetchTeams = async () => {
   try {
-    const response = await apiService.get('/team/all');
+    const response = await apiService.get('/team/display/all');
     return response;
   } catch (error) {
     console.error('Error fetching teams:', error);
@@ -15,11 +15,29 @@ export const fetchTeams = async () => {
 };
 
 /**
+ * Fetch team details by team ID
+ * @param teamId Team ID to fetch
+ * @returns Promise with team details
+ */
+export const fetchTeamById = async (teamId: string) => {
+  try {
+    const response = await apiService.get(`/team/display/${teamId}`);
+    return response;
+  } catch (error) {
+    console.error(`Error fetching team with ID ${teamId}:`, error);
+    throw error;
+  }
+};
+
+/**
  * Create a new team
- * @param teamData Team data to create
+ * @param teamData Team data to create (name, description)
  * @returns Promise with created team details
  */
-export const createTeam = async (teamData: any) => {
+export const createTeam = async (teamData: {
+  name: string;
+  description: string;
+}) => {
   try {
     const response = await apiService.post('/team/create_team', teamData);
     return response;
@@ -31,13 +49,17 @@ export const createTeam = async (teamData: any) => {
 
 /**
  * Update an existing team
- * @param teamId Team ID to update
- * @param teamData Updated team data
+ * @param teamData Team data to update (id, name, description, status)
  * @returns Promise with updated team details
  */
-export const updateTeam = async (teamId: string, teamData: any) => {
+export const updateTeam = async (teamData: {
+  id: number;
+  name: string;
+  description: string;
+  status: string;
+}) => {
   try {
-    const response = await apiService.put(`/team/update/${teamId}`, teamData);
+    const response = await apiService.put('/team/update_team', teamData);
     return response;
   } catch (error) {
     console.error('Error updating team:', error);
@@ -66,11 +88,11 @@ export const fetchTeamMembers = async (teamId: string) => {
  * @returns Promise with added member details
  */
 export const addMemberToTeam = async (memberData: {
-  userId: string;
-  teamId: string;
-  role: string;
+  userId: number | string;
+  teamId: number | string;
   jobDetail?: string;
   startDate?: string;
+  role?: string;
 }) => {
   try {
     const response = await apiService.post('/team/add_member_team', memberData);
@@ -87,9 +109,9 @@ export const addMemberToTeam = async (memberData: {
  * @returns Promise with updated member details
  */
 export const updateMemberRole = async (updateData: {
-  userTeamId: string;
-  role: string;
-  jobDetail?: string;
+  userId: number | string;
+  teamId: number | string;
+  roleUpdate: string;
 }) => {
   try {
     const response = await apiService.put('/team/update_role', updateData);
@@ -102,12 +124,15 @@ export const updateMemberRole = async (updateData: {
 
 /**
  * Remove a member from a team
- * @param userTeamId User-Team relationship ID
+ * @param kickData User and team data to remove
  * @returns Promise with removal status
  */
-export const removeMemberFromTeam = async (userTeamId: string) => {
+export const removeMemberFromTeam = async (kickData: {
+  userId: number | string;
+  teamId: number | string;
+}) => {
   try {
-    const response = await apiService.put('/team/remove_member', { userTeamId });
+    const response = await apiService.put('/team/kick_member_team', kickData);
     return response;
   } catch (error) {
     console.error('Error removing member from team:', error);
