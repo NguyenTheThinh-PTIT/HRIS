@@ -77,6 +77,7 @@ public class SecurityConfig{
                                 .requestMatchers(GET, "/task/current_user").permitAll()
                                 .requestMatchers(DELETE, "task/cancel/{taskId}").permitAll()
                         .requestMatchers(GET, "/notification/display").permitAll()
+                                .requestMatchers(POST, "/file/upload").permitAll()
 
                         .anyRequest().authenticated()
                 )
@@ -97,5 +98,7 @@ public class SecurityConfig{
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
     }
+
+
 
 }

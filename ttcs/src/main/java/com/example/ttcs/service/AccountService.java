@@ -54,7 +54,8 @@ public class AccountService {
     @Autowired
     private MinioService minioService;
 
-    @Autowired EmailService emailService;
+    @Autowired
+    private EmailService emailService;
 
     private BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder(12);
 

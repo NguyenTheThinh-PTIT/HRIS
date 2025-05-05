@@ -1,10 +1,13 @@
 package com.example.ttcs.model.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "tasks")
@@ -52,6 +55,18 @@ public class TaskEntity extends BaseEntity{
     @JoinColumn(name = "assigned_to")
     @JsonBackReference
     private UserEntity assignedTo;
+
+    @OneToMany(mappedBy = "task", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<MessageEntity> messageEntities = new ArrayList<>();
+
+    public List<MessageEntity> getMessageEntities() {
+        return messageEntities;
+    }
+
+    public void setMessageEntities(List<MessageEntity> messageEntities) {
+        this.messageEntities = messageEntities;
+    }
 
     public LocalDateTime getStartDate() {
         return startDate;
