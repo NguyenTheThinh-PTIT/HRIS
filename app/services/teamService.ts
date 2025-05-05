@@ -82,6 +82,16 @@ export const fetchTeamMembers = async (teamId: string) => {
   }
 };
 
+export const fetchMembersByTeamId = async (teamId: string) => {
+  try {
+    const response = await apiService.get(`/team/display/${teamId}`);
+    return response;
+  } catch (error) {
+    console.error('Error fetching members by team ID:', error);
+    throw error;
+  }
+}
+
 /**
  * Add a user to a team
  * @param memberData User and team data

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { DatePickerProps, InputNumberProps, UploadProps } from 'antd';
 import { Button, Space, DatePicker, Select, Col, Row, Input, InputNumber, Upload, message } from 'antd';
 import { BackwardOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
@@ -10,82 +10,123 @@ import { Dayjs } from 'dayjs';
 
 const { RangePicker } = DatePicker;
 import TextArea from 'antd/es/input/TextArea';
+import { fetchMembersByTeamId, fetchTeamMembers, fetchTeams } from '~/services/teamService';
+import { createTask } from '~/services/taskService';
 
 // Define Zod schema
-const filterSchema = z.object({
+const createSchema = z.object({
     taskName: z.string().min(1, { message: 'Tên công việc không được để trống' }),
     description: z.string().min(1, { message: 'Nội dung công việc không được để trống' }),
-    startDate: z.custom<Dayjs>(),
-    endDate: z.custom<Dayjs>(),
-    confirmTime: z.number().min(1, { message: 'Thời gian xác nhận không được để trống' }),
-    teamId: z.string().min(1, { message: 'Nhóm thực hiện không được để trống' }),
-    assignedToUserId: z.string().min(1, { message: 'Người thực hiện không được để trống' }),
+    startDate: z
+        .custom<Dayjs>((val) => val && val.isValid?.(), {
+            message: 'Ngày bắt đầu không hợp lệ',
+        }),
+    endDate: z
+        .custom<Dayjs>((val) => val && val.isValid?.(), {
+            message: 'Ngày kết thúc không hợp lệ',
+        }),
+    confirmTime: z
+        .number({
+            required_error: 'Thời gian xác nhận không được để trống',
+            invalid_type_error: 'Phải là số',
+        })
+        .min(1, { message: 'Thời gian xác nhận tối thiểu là 1' }),
+    teamId: z.number().min(1, { message: 'Nhóm thực hiện không được để trống' }),
+    assignedToUserId: z.number().min(1, { message: 'Người thực hiện không được để trống' }),
     file: z.any().optional(),
 });
 
-
-type FilterFormValues = z.infer<typeof filterSchema>;
-
+export type CreateFormValues = z.infer<typeof createSchema>;
 
 export default function Create() {
     const navigate = useNavigate();
+    const [teamData, setTeamData] = useState<{ id: string; name: string }[]>([]);
+    const [teamId, setTeamId] = useState<string>('');
+    const [memberOfTeam, setMemberOfTeam] = useState<any[]>([]);
+    const [uploadFileList, setUploadFileList] = useState<UploadProps['fileList']>([]);
+
+
+    useEffect(() => {
+        const fetchTeamData = async () => {
+            const response = await fetchTeams();
+            if (response) {
+                setTeamData(response);
+            } else {
+                setError('teamId', {
+                    message: 'Lỗi khi tải danh sách nhóm',
+                });
+            }
+        };
+
+        fetchTeamData();
+    }, []);
+
+    useEffect(() => {
+        const fetchUsersByTeamId = async () => {
+            const response = await fetchMembersByTeamId(teamId);
+            if (response) {
+                setMemberOfTeam(response);
+            }
+            else {
+                setError('assignedToUserId', {
+                    message: 'Lỗi khi tải danh sách người dùng',
+                });
+            }
+        }
+        fetchUsersByTeamId();
+    }, [teamId]);
+
 
     const {
         control,
         handleSubmit,
         reset,
+        setError,
         formState: { errors },
-    } = useForm<FilterFormValues>({
-        resolver: zodResolver(filterSchema),
+    } = useForm<CreateFormValues>({
+        resolver: zodResolver(createSchema),
         defaultValues: {
             taskName: '',
             description: '',
             startDate: undefined,
             endDate: undefined,
-            confirmTime: undefined,
-            teamId: '',
-            assignedToUserId: '',
+            confirmTime: 1,
+            teamId: undefined,
+            assignedToUserId: undefined,
             file: undefined,
         },
     });
 
-    const onSubmit = async (data: FilterFormValues) => {
+    const onSubmit = async (data: CreateFormValues) => {
         const formData = new FormData();
 
-        if (data.file && data.file.originFileObj) {
-            formData.append('file', data.file.originFileObj);
+        if (data.file) {
+            formData.append('file', data.file);
         }
+        const formatLocalDateTime = (date: Dayjs) =>
+            date.format("YYYY-MM-DD[T]00:00:00"); // định dạng LocalDateTime theo yêu cầu
 
         const metadata = {
             taskName: data.taskName,
             description: data.description,
-            startDate: data.startDate.toISOString(),   // ✅ Fix ở đây
-            endDate: data.endDate.toISOString(),       // ✅ Fix ở đây
+            startDate: formatLocalDateTime(data.startDate),
+            endDate: formatLocalDateTime(data.endDate),
             confirmTime: data.confirmTime,
             teamId: data.teamId,
             assignedToUserId: data.assignedToUserId,
         };
         formData.append('metadata', JSON.stringify(metadata));
-        console.log("metadata", metadata);
 
-        try {
-            const res = await fetch('http://localhost:8080/task/create', {
-                method: 'POST',
-                body: formData,
-            });
-
-            if (res.ok) {
-                message.success('Tạo công việc thành công');
-            } else {
-                message.error('Tạo công việc thất bại');
-            }
-        } catch (err) {
-            message.error('Lỗi khi gửi yêu cầu');
-            console.error(err);
+        const response = await createTask(formData);
+        if (response) {
+            message.success('Tạo công việc thành công!');
+            reset(); // Reset form after successful submission
+            navigate('/dashboard/tasks'); // Navigate to tasks page after successful submission
+        }
+        else {
+            message.error('Tạo công việc thất bại!');
         }
     };
-
-
 
     return (
         <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '20px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }}>
@@ -143,6 +184,7 @@ export default function Create() {
                                         max={10}
                                         placeholder="Nhập thời gian"
                                         style={{ width: '100%' }}
+                                        defaultValue={1}
                                     />
                                     {errors.confirmTime && <span style={{ color: 'red' }}>{errors.confirmTime.message}</span>}
                                 </div>
@@ -209,21 +251,28 @@ export default function Create() {
                             control={control}
                             render={({ field }) => (
                                 <div>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>Nhóm thực hiện <span style={{ color: 'red' }}>*</span></label>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>
+                                        Nhóm thực hiện <span style={{ color: 'red' }}>*</span>
+                                    </label>
                                     <Select
                                         {...field}
                                         placeholder="Chọn nhóm"
-                                        options={[
-                                            { value: '1', label: 'Nhóm 1' },
-                                            { value: '2', label: 'Nhóm 2' },
-                                            { value: '3', label: 'Nhóm 3' },
-                                        ]}
+                                        options={(teamData ?? []).map((team) => ({
+                                            value: team.id,
+                                            label: team.name,
+                                        }))}
+                                        loading={!teamData.length}
                                         style={{ width: '100%' }}
+                                        onChange={(value) => {
+                                            field.onChange(value);
+                                            setTeamId(value); // Cập nhật teamId khi chọn nhóm
+                                        }}
                                     />
                                     {errors.teamId && <span style={{ color: 'red' }}>{errors.teamId.message}</span>}
                                 </div>
                             )}
                         />
+
                     </Col>
                     <Col span={12}>
                         <Controller
@@ -235,11 +284,10 @@ export default function Create() {
                                     <Select
                                         {...field}
                                         placeholder="Chọn người"
-                                        options={[
-                                            { value: '1', label: 'Người 1' },
-                                            { value: '2', label: 'Người 2' },
-                                            { value: '3', label: 'Người 3' },
-                                        ]}
+                                        options={(memberOfTeam ?? []).map((member) => ({
+                                            value: member.id,
+                                            label: member.user.fullName,
+                                        }))}
                                         style={{ width: '100%' }}
                                     />
                                     {errors.assignedToUserId && <span style={{ color: 'red' }}>{errors.assignedToUserId.message}</span>}
@@ -258,8 +306,21 @@ export default function Create() {
                                     <label style={{ display: 'block', marginBottom: '8px' }}>Tài liệu đính kèm</label>
                                     <Upload
                                         beforeUpload={(file) => {
+                                            // Không upload ngay
                                             field.onChange(file);
-                                            return false; // Không upload ngay
+                                            setUploadFileList([{
+                                                uid: '-1',
+                                                name: file.name,
+                                                status: 'done',
+                                                originFileObj: file
+                                            }]);
+                                            return false;
+                                        }}
+                                        fileList={uploadFileList}
+                                        onRemove={() => {
+                                            field.onChange(undefined); // xóa khỏi form
+                                            setUploadFileList([]);     // xóa khỏi giao diện
+                                            return true;
                                         }}
                                         maxCount={1}
                                         accept=".pdf,.doc,.docx"
@@ -269,6 +330,7 @@ export default function Create() {
                                 </>
                             )}
                         />
+
                         {errors.file && <span style={{ color: 'red' }}>{String(errors.file.message)}</span>}
                     </Col>
                 </Row>
