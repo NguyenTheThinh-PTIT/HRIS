@@ -3,9 +3,9 @@ import Root from "./root";
 import LoginPage from "./routes/auth/login";
 import Dashboard from "./routes/dashboard";
 import DashboardHome from "./routes/dashboard/index";
-import UsersPage from "./routes/dashboard/users/index";
+import UserManagement from "./components/UserManagement";
+import TeamManagement from "./components/TeamManagement";
 import UserProfile from "./routes/dashboard/profile";
-import TeamsManage from "./routes/dashboard/teams";
 import TasksManage from "./routes/dashboard/tasks";
 import Create from "./routes/dashboard/tasks/views/creates";
 import TaskDetails from "./routes/dashboard/tasks/views/details";
@@ -33,15 +33,15 @@ const router = createBrowserRouter([
           },
           {
             path: "users",
-            element: <UsersPage />,
+            element: <UserManagement />,
+          },
+          {
+            path: "teams",
+            element: <TeamManagement />,
           },
           {
             path: "profile",
             element: <UserProfile />,
-          },
-          {
-            path: 'teams',
-            element: <TeamsManage/>
           },
           {
             path: "tasks",

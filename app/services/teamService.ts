@@ -1,5 +1,31 @@
 import { apiService } from '~/utils/api';
 
+export interface TeamMember {
+  userId: number;
+  teamId: number;
+  role: string;
+  jobDetail?: string;
+  startDate?: string;
+}
+
+export interface TeamData {
+  id?: number;
+  name: string;
+  description: string;
+  status?: string;
+}
+
+export interface UpdateRoleData {
+  userId: number;
+  teamId: number;
+  roleUpdate: string;
+}
+
+export interface KickMemberData {
+  userId: number;
+  teamId: number;
+}
+
 /**
  * Fetch all teams from the display endpoint
  * @returns Promise with teams array
@@ -31,13 +57,10 @@ export const fetchTeamById = async (teamId: string) => {
 
 /**
  * Create a new team
- * @param teamData Team data to create (name, description)
+ * @param teamData Team data to create
  * @returns Promise with created team details
  */
-export const createTeam = async (teamData: {
-  name: string;
-  description: string;
-}) => {
+export const createTeam = async (teamData: TeamData) => {
   try {
     const response = await apiService.post('/team/create_team', teamData);
     return response;
@@ -49,15 +72,10 @@ export const createTeam = async (teamData: {
 
 /**
  * Update an existing team
- * @param teamData Team data to update (id, name, description, status)
+ * @param teamData Team data to update
  * @returns Promise with updated team details
  */
-export const updateTeam = async (teamData: {
-  id: number;
-  name: string;
-  description: string;
-  status: string;
-}) => {
+export const updateTeam = async (teamData: TeamData) => {
   try {
     const response = await apiService.put('/team/update_team', teamData);
     return response;
@@ -74,7 +92,7 @@ export const updateTeam = async (teamData: {
  */
 export const fetchTeamMembers = async (teamId: string) => {
   try {
-    const response = await apiService.get(`/team/members/${teamId}`);
+    const response = await apiService.get(`/team/display/${teamId}/members`);
     return response;
   } catch (error) {
     console.error('Error fetching team members:', error);
@@ -82,28 +100,12 @@ export const fetchTeamMembers = async (teamId: string) => {
   }
 };
 
-export const fetchMembersByTeamId = async (teamId: string) => {
-  try {
-    const response = await apiService.get(`/team/display/${teamId}`);
-    return response;
-  } catch (error) {
-    console.error('Error fetching members by team ID:', error);
-    throw error;
-  }
-}
-
 /**
  * Add a user to a team
  * @param memberData User and team data
  * @returns Promise with added member details
  */
-export const addMemberToTeam = async (memberData: {
-  userId: number | string;
-  teamId: number | string;
-  jobDetail?: string;
-  startDate?: string;
-  role?: string;
-}) => {
+export const addMemberToTeam = async (memberData: TeamMember) => {
   try {
     const response = await apiService.post('/team/add_member_team', memberData);
     return response;
@@ -118,11 +120,7 @@ export const addMemberToTeam = async (memberData: {
  * @param updateData Update data
  * @returns Promise with updated member details
  */
-export const updateMemberRole = async (updateData: {
-  userId: number | string;
-  teamId: number | string;
-  roleUpdate: string;
-}) => {
+export const updateMemberRole = async (updateData: UpdateRoleData) => {
   try {
     const response = await apiService.put('/team/update_role', updateData);
     return response;
@@ -137,10 +135,7 @@ export const updateMemberRole = async (updateData: {
  * @param kickData User and team data to remove
  * @returns Promise with removal status
  */
-export const removeMemberFromTeam = async (kickData: {
-  userId: number | string;
-  teamId: number | string;
-}) => {
+export const removeMemberFromTeam = async (kickData: KickMemberData) => {
   try {
     const response = await apiService.put('/team/kick_member_team', kickData);
     return response;
@@ -149,3 +144,13 @@ export const removeMemberFromTeam = async (kickData: {
     throw error;
   }
 };
+
+export const fetchMembersByTeamId = async (teamId: string) => {
+  try {
+    const response = await apiService.get(`/team/display/${teamId}`);
+    return response;
+  } catch (error) {
+    console.error('Error fetching members by team ID:', error);
+    throw error;
+  }
+}
