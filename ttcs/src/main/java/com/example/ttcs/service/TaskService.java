@@ -3,6 +3,7 @@ package com.example.ttcs.service;
 import com.example.ttcs.model.DTO.ConfirmTaskDTO;
 import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
+import com.example.ttcs.model.Response.TaskResponse;
 import com.example.ttcs.model.entity.TaskEntity;
 import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.model.entity.UserTeamEntity;
@@ -361,7 +362,16 @@ public class TaskService {
 
             // sắp xếp theo thời gian công việc kết thúc muộn nhất đứng đầu.
             taskEntities.sort(Comparator.comparing(TaskEntity::getEndDate).reversed());
-            return ResponseEntity.ok(taskEntities);
+            List<TaskResponse> taskResponses = new ArrayList<>();
+            for(TaskEntity taskEntity: taskEntities){
+                TaskResponse taskResponse = modelMapper.map(taskEntity, TaskResponse.class);
+                taskResponse.setAssignedBy(taskEntity.getAssignedBy().getFullName());
+                taskResponse.setAssignedTo(taskEntity.getAssignedTo().getFullName());
+                taskResponse.setTeamId(taskEntity.getTeam().getId());
+                taskResponses.add(taskResponse);
+            }
+
+            return ResponseEntity.ok(taskResponses);
 
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
