@@ -43,10 +43,10 @@ public class TaskRepoCustomImpl implements TaskRepoCustom {
             sql.append(" AND status LIKE :status");
         }
         if (req.getStartTime() != null) {
-            sql.append(" AND start_time >= :startTime");
+            sql.append(" AND start_date >= :startTime");
         }
         if (req.getEndTime() != null) {
-            sql.append(" AND start_time <= :endTime");
+            sql.append(" AND start_date <= :endTime");
         }
         if (req.getPower() != null && req.getUserId() != null) {
             if (req.getPower().equals("assignor")) {
