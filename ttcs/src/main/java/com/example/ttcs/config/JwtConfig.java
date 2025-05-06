@@ -36,6 +36,11 @@ public class JwtConfig extends OncePerRequestFilter {
             return;
         }
 
+        if (path.startsWith("/file")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         try {
             String authHeader = request.getHeader("Authorization");
             String token = null;

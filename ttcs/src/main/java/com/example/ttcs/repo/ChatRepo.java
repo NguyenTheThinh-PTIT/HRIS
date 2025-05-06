@@ -10,6 +10,6 @@ import java.util.List;
 @Repository
 public interface ChatRepo extends JpaRepository<MessageEntity, Long> {
 
-    List<MessageEntity> findBySenderAndReceiverAndTask_Id(UserEntity sender, UserEntity receiver, Long taskId);
+    List<MessageEntity> findBySenderAndReceiverAndTask_IdOrderByCreatedAtDesc(UserEntity sender, UserEntity receiver, Long taskId);
 
 }

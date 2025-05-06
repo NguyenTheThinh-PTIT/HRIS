@@ -1,5 +1,6 @@
 package com.example.ttcs.service;
 
+import com.example.ttcs.model.DTO.ChatHistoryDTO;
 import com.example.ttcs.model.DTO.ChatMessageDTO;
 import com.example.ttcs.model.entity.MessageEntity;
 import com.example.ttcs.model.entity.TaskEntity;
@@ -8,6 +9,7 @@ import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.repo.ChatRepo;
 import com.example.ttcs.repo.TaskRepo;
 import com.example.ttcs.repo.UserRepo;
+import org.apache.catalina.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.Principal;
+import java.util.List;
 
 @Service
 public class MessageService {
@@ -65,6 +68,28 @@ public class MessageService {
             );
 
             return ResponseEntity.ok("successful!");
+
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+    public ResponseEntity<?> displayChatHistory(String sender1, String receiver1, Long taskId1){
+        try{
+            UserEntity sender = userRepo.findByUsername(sender1);
+            UserEntity receiver = userRepo.findByUsername(receiver1);
+            TaskEntity task = taskRepo.findOneById(taskId1);
+            if (task == null || sender == null || receiver == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("bạn không phải người làm task này!");
+            }
+            List<MessageEntity> messageEntityList = chatRepo.findBySenderAndReceiverAndTask_IdOrderByCreatedAtDesc(
+                    sender,
+                    receiver,
+                    task.getId());
+            return ResponseEntity.ok(messageEntityList);
 
         }catch (Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
