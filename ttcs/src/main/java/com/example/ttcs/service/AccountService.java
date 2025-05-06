@@ -93,9 +93,14 @@ public class AccountService {
 
     public ResponseEntity<?> createUser(UserCreateRequest userCreateRequest, MultipartFile avatar){
         try{
-            String avatarUrl = minioService.uploadFile(avatar,  "avatar/" + userCreateRequest.getEmail());
             UserEntity userEntity = handleCreateUser(userCreateRequest);
-            userEntity.setAvatarUrl(avatarUrl);
+            if(avatar != null){
+                String avatarUrl = minioService.uploadFile(avatar,  "avatar/" + userCreateRequest.getEmail());
+                userEntity.setAvatarUrl(avatarUrl);
+            }
+            else{
+                userEntity.setAvatarUrl("http://localhost:9000/ttcs/avatar/default-avatar.jpg");
+            }
 
             userRepo.save(userEntity);
 

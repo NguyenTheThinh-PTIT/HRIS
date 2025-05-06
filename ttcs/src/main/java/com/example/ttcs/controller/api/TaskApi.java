@@ -18,7 +18,7 @@ public class TaskApi {
 
     @PostMapping("/create")
     public ResponseEntity<?> create(@RequestPart("metadata") TaskCreateRequest taskCreateRequest,
-                                    @RequestPart("file") MultipartFile productLink){
+                                    @RequestPart(value = "file", required = false) MultipartFile productLink){
         return taskService.createTask(taskCreateRequest, productLink);
     }
 

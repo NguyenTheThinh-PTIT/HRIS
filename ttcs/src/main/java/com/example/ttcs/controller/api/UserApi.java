@@ -37,7 +37,7 @@ public class UserApi {
 
     @PostMapping("/create_user")
     public ResponseEntity<?> create(@RequestPart("metadata") UserCreateRequest userCreateRequest,
-                                    @RequestPart("file") MultipartFile avatar){
+                                    @RequestPart(value = "file", required = false) MultipartFile avatar){
         return accountService.createUser(userCreateRequest, avatar);
     }
 

@@ -77,7 +77,7 @@ public class UserEntity extends BaseEntity implements UserDetails {
     @Column(name = "favorite_food")
     private String favoriteFood;
 
-    @Column(name = "avatar_url", nullable = false)
+    @Column(name = "avatar_url")
     private String avatarUrl = "";
 
     @Column(name = "status")
