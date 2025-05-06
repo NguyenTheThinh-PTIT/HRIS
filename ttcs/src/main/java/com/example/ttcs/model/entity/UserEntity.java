@@ -110,6 +110,30 @@ public class UserEntity extends BaseEntity implements UserDetails {
     @JsonManagedReference
     private List<MessageEntity> receivedMessages = new ArrayList<>();
 
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<CalculateScoreEntity> calculatePointEntities = new ArrayList<>();
+
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonManagedReference
+    private List<ScoreEntity> scoreEntities = new ArrayList<>();
+
+    public List<ScoreEntity> getScoreEntities() {
+        return scoreEntities;
+    }
+
+    public void setScoreEntities(List<ScoreEntity> scoreEntities) {
+        this.scoreEntities = scoreEntities;
+    }
+
+    public List<CalculateScoreEntity> getCalculatePointEntities() {
+        return calculatePointEntities;
+    }
+
+    public void setCalculatePointEntities(List<CalculateScoreEntity> calculatePointEntities) {
+        this.calculatePointEntities = calculatePointEntities;
+    }
+
     public List<MessageEntity> getSentMessages() {
         return sentMessages;
     }

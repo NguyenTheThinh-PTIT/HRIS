@@ -385,6 +385,27 @@ public class TaskService {
     }
 
 
+    public ResponseEntity<?> displayById(Long id){
+        try{
+            TaskEntity taskEntity = taskRepo.findOneById(id);
+            if(taskEntity == null){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("task này không tồn tại!");
+            }
+            TaskResponse taskResponse = modelMapper.map(taskEntity, TaskResponse.class);
+            taskResponse.setAssignedBy(taskEntity.getAssignedBy().getFullName());
+            taskResponse.setAssignedTo(taskEntity.getAssignedTo().getFullName());
+            taskResponse.setTeamId(taskEntity.getTeam().getId());
+
+            return ResponseEntity.ok(taskResponse);
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
     public ResponseEntity<?> filterTask(TaskDisplayRequest taskDisplayRequest){
         try{
             List<TaskEntity> taskEntities = taskRepoCustom.findByFields(taskDisplayRequest);

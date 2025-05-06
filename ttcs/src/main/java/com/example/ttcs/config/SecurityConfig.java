@@ -77,6 +77,7 @@ public class SecurityConfig{
                                 .requestMatchers(GET, "/task/current_user").permitAll()
                                 .requestMatchers(DELETE, "/task/cancel/{taskId}").permitAll()
                                 .requestMatchers(POST, "/task/filter").permitAll()
+                                .requestMatchers(GET, "task/display/{id}").permitAll()
                         .requestMatchers(GET, "/notification/display").permitAll()
                                 .requestMatchers(POST, "/file/upload").permitAll()
                                 .requestMatchers(GET, "/chat/history").permitAll()
