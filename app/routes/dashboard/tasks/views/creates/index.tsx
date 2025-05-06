@@ -107,7 +107,7 @@ export default function Create() {
             formData.append('file', data.file);
         }
         const formatLocalDateTime = (date: Dayjs) =>
-            date.format("YYYY-MM-DD[T]00:00:00"); // định dạng LocalDateTime theo yêu cầu
+            date.format("YYYY-MM-DDTHH:mm:ss"); // giữ nguyên giờ được chọn        
 
         const metadata = {
             taskName: data.taskName,
@@ -138,11 +138,12 @@ export default function Create() {
             } else {
                 message.error('Tạo công việc thất bại!');
             }
-        }).catch((error) => { 
+        }).catch((error) => {
             console.error('Error creating task:', error);
             message.error('Tạo công việc thất bại!');
             setError('root', {
-                message: 'Lỗi khi tạo công việc',});
+                message: 'Lỗi khi tạo công việc',
+            });
         });
         // if (response) {
         //     message.success('Tạo công việc thành công!');
@@ -243,9 +244,10 @@ export default function Create() {
                                     <label style={{ display: 'block', marginBottom: '8px' }}>Ngày bắt đầu <span style={{ color: 'red' }}>*</span></label>
                                     <DatePicker
                                         {...field}
-                                        // onChange={(date) => field.onChange(date?.toISOString())}
+                                        showTime
                                         style={{ width: '100%' }}
                                     />
+
 
                                     {errors.startDate && <span style={{ color: 'red' }}>{errors.startDate.message}</span>}
                                 </div>
@@ -261,9 +263,10 @@ export default function Create() {
                                     <label style={{ display: 'block', marginBottom: '8px' }}>Ngày kết thúc <span style={{ color: 'red' }}>*</span></label>
                                     <DatePicker
                                         {...field}
-                                        // onChange={(date) => field.onChange(date?.toISOString())}
+                                        showTime
                                         style={{ width: '100%' }}
                                     />
+
                                     {errors.endDate && <span style={{ color: 'red' }}>{errors.endDate.message}</span>}
                                 </div>
                             )}
