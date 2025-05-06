@@ -33,7 +33,7 @@ const createSchema = z.object({
         .min(1, { message: 'Thời gian xác nhận tối thiểu là 1' }),
     teamId: z.number().min(1, { message: 'Nhóm thực hiện không được để trống' }),
     assignedToUserId: z.number().min(1, { message: 'Người thực hiện không được để trống' }),
-    file: z.any().optional(),
+    file: z.instanceof(File).optional(),
 });
 
 export type CreateFormValues = z.infer<typeof createSchema>;
@@ -82,6 +82,7 @@ export default function Create() {
         handleSubmit,
         reset,
         setError,
+        setValue,
         formState: { errors },
     } = useForm<CreateFormValues>({
         resolver: zodResolver(createSchema),
@@ -125,6 +126,9 @@ export default function Create() {
         }
         else {
             message.error('Tạo công việc thất bại!');
+            setError('root', {
+                message: 'Có lỗi xảy ra khi tạo công việc',
+            });
         }
     };
 
@@ -289,6 +293,8 @@ export default function Create() {
                                             label: member.user.fullName,
                                         }))}
                                         style={{ width: '100%' }}
+                                        disabled={!teamId} // 👈 disable nếu chưa chọn nhóm
+                                        loading={!memberOfTeam.length}
                                     />
                                     {errors.assignedToUserId && <span style={{ color: 'red' }}>{errors.assignedToUserId.message}</span>}
                                 </div>
@@ -302,35 +308,27 @@ export default function Create() {
                             name="file"
                             control={control}
                             render={({ field }) => (
-                                <>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>Tài liệu đính kèm</label>
+                                <div>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>Tệp đính kèm</label>
                                     <Upload
                                         beforeUpload={(file) => {
-                                            // Không upload ngay
-                                            field.onChange(file);
-                                            setUploadFileList([{
-                                                uid: '-1',
-                                                name: file.name,
-                                                status: 'done',
-                                                originFileObj: file
-                                            }]);
-                                            return false;
+                                            // Lưu file vào react-hook-form
+                                            setValue('file', file);
+                                            return false; // Ngăn không upload tự động
+                                        }}
+                                        onRemove={() => {
+                                            setValue('file', null);
                                         }}
                                         fileList={uploadFileList}
-                                        onRemove={() => {
-                                            field.onChange(undefined); // xóa khỏi form
-                                            setUploadFileList([]);     // xóa khỏi giao diện
-                                            return true;
-                                        }}
+                                        onChange={({ fileList }) => setUploadFileList(fileList)}
                                         maxCount={1}
-                                        accept=".pdf,.doc,.docx"
                                     >
-                                        <Button icon={<UploadOutlined />}>Tải lên</Button>
+                                        <Button icon={<UploadOutlined />}>Chọn file</Button>
                                     </Upload>
-                                </>
+                                    {errors.file && <span style={{ color: 'red' }}>{errors.file.message}</span>}
+                                </div>
                             )}
                         />
-
                         {errors.file && <span style={{ color: 'red' }}>{String(errors.file.message)}</span>}
                     </Col>
                 </Row>
