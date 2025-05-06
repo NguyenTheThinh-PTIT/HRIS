@@ -5,6 +5,7 @@ import com.example.ttcs.model.Response.UserResponse;
 import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.model.entity.UserTeamEntity;
 import com.example.ttcs.repo.UserRepo;
+import com.example.ttcs.repo.UserTeamRepo;
 import com.example.ttcs.service.securityService.InfoCurrentUserService;
 import org.apache.tomcat.util.modeler.modules.ModelerSource;
 import org.modelmapper.ModelMapper;
@@ -25,6 +26,9 @@ public class UserService {
 
     @Autowired
     private UserRepo userRepo;
+
+    @Autowired
+    private UserTeamRepo userTeamRepo;
 
     @Autowired
     private InfoCurrentUserService infoCurrentUserService;
@@ -137,8 +141,22 @@ public class UserService {
 
     public ResponseEntity<?> deleteUserById(Long id){
         try{
+
+            // lấy thông tin của người đăng nhập hiện tại
+            UserEntity userCurrent = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+
             // lấy ra thông tin của người dùng
             UserEntity userEntity = userRepo.findOneById(id);
+
+            if(userCurrent.getId() == userEntity.getId()){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("bạn không thể tự xóa chính mình!");
+            }
+
+            if(userEntity.getRoles().contains("Admin") || userEntity.getRoles().contains("Manager")){
+                return  ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("bạn không thể xóa người này!");
+            }
 
             // cập nhật is_delete = 1
             userEntity.setIsDelete(1L);
