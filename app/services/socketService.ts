@@ -8,6 +8,7 @@ import { addMessage } from '../store/chatSlice';
 let stompClient: Client | null = null;
 
 export const connectSocket = (token: string) => {
+  if (stompClient && stompClient.connected) return; // không kết nối trùng
   const socket = new SockJS('http://localhost:8080/ws?token='+ token);
   stompClient = new Client({
     webSocketFactory: () => socket,
