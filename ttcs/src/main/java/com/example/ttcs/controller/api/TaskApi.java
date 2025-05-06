@@ -2,6 +2,7 @@ package com.example.ttcs.controller.api;
 
 import com.example.ttcs.model.DTO.ConfirmTaskDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
+import com.example.ttcs.model.Request.TaskDisplayRequest;
 import com.example.ttcs.service.TaskService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +36,11 @@ public class TaskApi {
     @DeleteMapping("/cancel/{taskId}")
     public ResponseEntity<?> cancelAssignment(@PathVariable Long taskId){
         return taskService.cancelAssignment(taskId);
+    }
+
+    @PostMapping("/filter")
+    public ResponseEntity<?> filterByFields(@RequestBody TaskDisplayRequest taskDisplayRequest){
+        return taskService.filterTask(taskDisplayRequest);
     }
 
 }

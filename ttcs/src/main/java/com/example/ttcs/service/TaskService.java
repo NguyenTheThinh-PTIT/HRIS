@@ -3,6 +3,7 @@ package com.example.ttcs.service;
 import com.example.ttcs.model.DTO.ConfirmTaskDTO;
 import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
+import com.example.ttcs.model.Request.TaskDisplayRequest;
 import com.example.ttcs.model.Response.TaskResponse;
 import com.example.ttcs.model.entity.TaskEntity;
 import com.example.ttcs.model.entity.UserEntity;
@@ -11,6 +12,7 @@ import com.example.ttcs.repo.TaskRepo;
 import com.example.ttcs.repo.TeamRepo;
 import com.example.ttcs.repo.UserRepo;
 import com.example.ttcs.repo.UserTeamRepo;
+import com.example.ttcs.repo.custom.TaskRepoCustom;
 import com.example.ttcs.service.securityService.InfoCurrentUserService;
 import com.example.ttcs.util.HandleCompleteTaskTimeLate;
 import com.example.ttcs.util.HandleConfirmTaskTimeLate;
@@ -39,6 +41,9 @@ public class TaskService {
 
     @Autowired
     private TaskRepo taskRepo;
+
+    @Autowired
+    private TaskRepoCustom taskRepoCustom;
 
     @Autowired
     private UserTeamRepo userTeamRepo;
@@ -371,6 +376,26 @@ public class TaskService {
                 taskResponses.add(taskResponse);
             }
 
+            return ResponseEntity.ok(taskResponses);
+
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
+
+
+    public ResponseEntity<?> filterTask(TaskDisplayRequest taskDisplayRequest){
+        try{
+            List<TaskEntity> taskEntities = taskRepoCustom.findByFields(taskDisplayRequest);
+            List<TaskResponse> taskResponses = new ArrayList<>();
+            for(TaskEntity taskEntity: taskEntities){
+                TaskResponse taskResponse = modelMapper.map(taskEntity, TaskResponse.class);
+                taskResponse.setAssignedBy(taskEntity.getAssignedBy().getFullName());
+                taskResponse.setAssignedTo(taskEntity.getAssignedTo().getFullName());
+                taskResponse.setTeamId(taskEntity.getTeam().getId());
+                taskResponses.add(taskResponse);
+            }
             return ResponseEntity.ok(taskResponses);
 
         }catch(Exception e){
