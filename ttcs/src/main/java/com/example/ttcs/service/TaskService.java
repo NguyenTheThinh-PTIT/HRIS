@@ -5,13 +5,11 @@ import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
 import com.example.ttcs.model.Request.TaskDisplayRequest;
 import com.example.ttcs.model.Response.TaskResponse;
+import com.example.ttcs.model.entity.CalculateScoreEntity;
 import com.example.ttcs.model.entity.TaskEntity;
 import com.example.ttcs.model.entity.UserEntity;
 import com.example.ttcs.model.entity.UserTeamEntity;
-import com.example.ttcs.repo.TaskRepo;
-import com.example.ttcs.repo.TeamRepo;
-import com.example.ttcs.repo.UserRepo;
-import com.example.ttcs.repo.UserTeamRepo;
+import com.example.ttcs.repo.*;
 import com.example.ttcs.repo.custom.TaskRepoCustom;
 import com.example.ttcs.service.securityService.InfoCurrentUserService;
 import com.example.ttcs.util.HandleCompleteTaskTimeLate;
@@ -47,6 +45,12 @@ public class TaskService {
 
     @Autowired
     private UserTeamRepo userTeamRepo;
+
+    @Autowired
+    private CalculateScoreRepo calculateScoreRepo;
+
+    @Autowired
+    private CalculateScoreService calculateScoreService;
 
     @Autowired
     private HandleConfirmTaskTimeLate handleConfirmTaskTimeLate;
@@ -122,6 +126,12 @@ public class TaskService {
 
             taskRepo.save(taskEntity);
 
+            // tính điểm cho người giao
+            calculateScoreService.saveCalculateScore(3L,
+                    0L,
+                    "assign task",
+                    taskEntity.getAssignedBy());
+
             // HTML nội dung email
             String html = "<h2>Thông báo từ phòng nhân sự TYP</h2>" +
                     "<p>Bạn có công việc mới cần được giao.</p>" +
@@ -179,6 +189,18 @@ public class TaskService {
 
             if(confirmTaskDTO.getStatus().equals("accepted") || confirmTaskDTO.getStatus().equals("rejected")){
                 taskEntity.setStatus(confirmTaskDTO.getStatus());
+                if(confirmTaskDTO.getStatus().equals("rejected")){
+                    calculateScoreService.saveCalculateScore(0L,
+                            5L,
+                            "rejected task",
+                            taskEntity.getAssignedTo());
+                }
+                else{
+                    calculateScoreService.saveCalculateScore(2L, // cộng 2 điểm khuyến khích
+                            0L,
+                            "accepted task",
+                            taskEntity.getAssignedTo());
+                }
             }
             taskRepo.save(taskEntity);
 
@@ -236,6 +258,27 @@ public class TaskService {
 
             if(confirmTaskDTO.getStatus().equals("completed") || confirmTaskDTO.getStatus().equals("not_completed")){
                 taskEntity.setStatus(confirmTaskDTO.getStatus());
+
+                if(confirmTaskDTO.getStatus().equals("completed")){
+                    if(LocalDateTime.now().isAfter(taskEntity.getEndDate())){ // hoàn thành trước deadline
+                        calculateScoreService.saveCalculateScore(10L,
+                                0L,
+                                "completed task before deadline",
+                                taskEntity.getAssignedTo());
+                    }
+                    else{
+                        calculateScoreService.saveCalculateScore(7L,
+                                0L,
+                                "completed task after deadline",
+                                taskEntity.getAssignedTo());
+                    }
+                }
+                else{
+                    calculateScoreService.saveCalculateScore(0L,
+                            10L, // thực ra là trừ 8 điểm do khi nhận việc đã được cộng 2 điểm rồi
+                            "not completed task",
+                            taskEntity.getAssignedTo());
+                }
             }
             taskRepo.save(taskEntity);
 
@@ -285,6 +328,11 @@ public class TaskService {
             }
 
             taskRepo.delete(taskEntity);
+
+            calculateScoreService.saveCalculateScore(0L,
+                    3L, // thực ra là trừ 8 điểm do khi nhận việc đã được cộng 2 điểm rồi
+                    "cancel task",
+                    taskEntity.getAssignedBy());
 
             // HTML nội dung email
             String status = taskEntity.getStatus().equals("completed") ? "Hoàn thành": "Không hoàn thành";

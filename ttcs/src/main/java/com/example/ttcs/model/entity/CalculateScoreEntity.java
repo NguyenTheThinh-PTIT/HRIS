@@ -18,7 +18,7 @@ public class CalculateScoreEntity extends BaseEntity{
     private Long minusScore;
 
     @Column(name = "reason")
-    private Long reason;
+    private String reason;
 
     @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(name = "user_id")
@@ -49,11 +49,11 @@ public class CalculateScoreEntity extends BaseEntity{
         this.minusScore = minusScore;
     }
 
-    public Long getReason() {
+    public String getReason() {
         return reason;
     }
 
-    public void setReason(Long reason) {
+    public void setReason(String reason) {
         this.reason = reason;
     }
 
