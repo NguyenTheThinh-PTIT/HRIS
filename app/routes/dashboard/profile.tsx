@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Card, Form, Input, Button, Row, Col, Select, DatePicker, 
-  Typography, Tabs, message, Upload, Spin, Divider
+  Typography, Tabs, message, Upload, Spin, Divider, Avatar, Skeleton
 } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, UploadOutlined, LoadingOutlined } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
 import { selectIsAuthenticated } from '~/store/authSlice';
-import { fetchCurrentUserInfo, updateUserWithAvatar } from '~/services/userService';
+import { fetchCurrentUserInfo, updateCurrentUserInfo } from '~/services/userService';
 import { getAuthToken } from '~/utils/auth';
 import type { RcFile, UploadFile, UploadProps } from 'antd/es/upload/interface';
 
@@ -139,25 +139,32 @@ export default function UserProfile() {
   const handleSubmit = async (values: any) => {
     try {
       setSaving(true);
-      
       // Chuyển đổi định dạng ngày
       const formattedValues = {
         ...values,
         birthDate: values.birthDate ? values.birthDate.format('YYYY-MM-DD') : null,
       };
-      
-      console.log('Đang lưu thông tin người dùng...', formattedValues);
-      console.log('Có ảnh mới:', imageFile ? 'Có' : 'Không');
-      
-      // Gọi API cập nhật thông tin người dùng (với hoặc không có ảnh)
-      const updatedUserData = await updateUserWithAvatar(formattedValues, imageFile || undefined);
-      
-      // Cập nhật state với dữ liệu mới
+      // Nếu có ảnh mới, gửi kèm FormData
+      let updatedUserData;
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('file', imageFile);
+        formData.append('metadata', JSON.stringify(formattedValues));
+        // Gọi API trực tiếp qua fetch (hoặc bạn có thể thêm hàm vào userService)
+        const token = getAuthToken();
+        const response = await fetch('http://localhost:8080/user/update_user_current', {
+          method: 'PUT',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+          body: formData,
+        });
+        if (!response.ok) throw new Error('Cập nhật thất bại');
+        updatedUserData = await response.json();
+      } else {
+        updatedUserData = await updateCurrentUserInfo(formattedValues);
+      }
       setUserInfo(updatedUserData);
-      
       // Cập nhật URL ảnh từ API response
       if (updatedUserData.avatarUrl) {
-        // Xử lý đường dẫn ảnh như khi load dữ liệu
         let fullAvatarUrl = updatedUserData.avatarUrl;
         if (updatedUserData.avatarUrl && !updatedUserData.avatarUrl.startsWith('http')) {
           if (updatedUserData.avatarUrl.startsWith('/')) {
@@ -166,14 +173,9 @@ export default function UserProfile() {
             fullAvatarUrl = `http://localhost:8080/${updatedUserData.avatarUrl}`;
           }
         }
-        
-        console.log('Ảnh đại diện mới sau cập nhật:', fullAvatarUrl);
         setImageUrl(fullAvatarUrl);
       }
-      
-      // Reset file state sau khi đã cập nhật
       setImageFile(null);
-      
       messageApi.success('Thông tin đã được cập nhật thành công');
     } catch (error) {
       console.error('Lỗi khi cập nhật thông tin:', error);
@@ -200,229 +202,77 @@ export default function UserProfile() {
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', padding: '100px 0' }}>
-        <Spin size="large" tip="Đang tải thông tin..." />
+        <Card style={{ width: 700, borderRadius: 12 }}>
+          <Skeleton avatar paragraph={{ rows: 8 }} active />
+        </Card>
       </div>
     );
   }
   
   return (
-    <div className="user-profile">
+    <div className="user-profile" style={{ maxWidth: 900, margin: '0 auto' }}>
       {contextHolder}
-      
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
-        <Button 
-          icon={<ArrowLeftOutlined />} 
-          style={{ marginRight: '16px' }}
-          onClick={goBack}
-        >
-          Quay lại
-        </Button>
-        <Title level={4} style={{ margin: 0 }}>
-          Chi tiết thông tin: Nhân sự {userInfo?.fullName || 'Đang tải...'}
-        </Title>
-      </div>
-      
-      <Card bordered={false}>
-        <Tabs 
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          tabPosition="left"
-          style={{ minHeight: '500px' }}
-        >
+      <Card bordered={false} style={{ borderRadius: 12, boxShadow: '0 2px 8px #f0f1f2', marginBottom: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 24 }}>
+          <Avatar src={imageUrl} size={96} style={{ border: '2px solid #1890ff', marginRight: 32 }} />
+          <div>
+            <Title level={3} style={{ margin: 0 }}>{userInfo?.fullName || 'Đang tải...'}</Title>
+            <div style={{ color: '#888' }}>{userInfo?.email}</div>
+            <div style={{ color: '#888' }}>{userInfo?.workplace}</div>
+          </div>
+        </div>
+        <Divider />
+        <Tabs activeKey={activeTab} onChange={setActiveTab} tabPosition="top" style={{ minHeight: '500px' }}>
           <TabPane tab="Thông tin chung" key="general">
             <Form
               form={form}
               layout="vertical"
               initialValues={userInfo || {}}
               onFinish={handleSubmit}
+              labelAlign="left"
             >
-              <div style={{ marginBottom: '24px' }}>
-                <Title level={5}>Thông tin cơ bản</Title>
-              </div>
-
-              <Row gutter={24}>
-                {/* Ảnh đại diện */}
-                <Col span={6}>
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ marginBottom: '16px' }}>
-                      <Upload
-                        name="avatar"
-                        listType="picture-card"
-                        className="avatar-uploader"
-                        showUploadList={false}
-                        beforeUpload={beforeUpload}
-                        accept="image/*"
-                      >
-                        {imageUrl ? (
-                          <img 
-                            src={imageUrl} 
-                            alt="Avatar" 
-                            style={{ 
-                              width: '100%', 
-                              height: '100%', 
-                              objectFit: 'cover',
-                              borderRadius: '4px'
-                            }} 
-                            onError={(e) => {
-                              // Hiển thị ảnh mặc định khi có lỗi
-                              console.error('Lỗi tải hình ảnh:', e);
-                              (e.target as HTMLImageElement).onerror = null;
-                              (e.target as HTMLImageElement).src = 'https://via.placeholder.com/200x200?text=Avatar';
-                            }}
-                          />
-                        ) : (
-                          uploadButton
-                        )}
-                      </Upload>
-                    </div>
-                    <Text type="secondary">
-                      Kích thước tối đa: 5MB<br />
-                      Định dạng: JPG, PNG
-                    </Text>
-                  </div>
+              <Row gutter={32}>
+                <Col span={12}>
+                  <Title level={5}>Thông tin cơ bản</Title>
+                  <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên!' }]}> <Input placeholder="Họ và tên" /> </Form.Item>
+                  <Form.Item name="email" label="Email công việc" rules={[{ type: 'email', message: 'Email không hợp lệ!' }]}> <Input disabled placeholder="Email công việc" /> </Form.Item>
+                  <Form.Item name="birthDate" label="Ngày sinh nhật"> <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="DD/MM/YYYY" /> </Form.Item>
+                  <Form.Item name="studentCode" label="Mã sinh viên"> <Input placeholder="Mã sinh viên" /> </Form.Item>
+                  <Form.Item name="workplace" label="Phòng ban"> <Select placeholder="Chọn phòng ban"><Option value="Hà Nội">Hà Nội</Option><Option value="Hồ Chí Minh">Hồ Chí Minh</Option><Option value="Đà Nẵng">Đà Nẵng</Option></Select> </Form.Item>
+                  <Form.Item name="sex" label="Giới tính"> <Select placeholder="Chọn giới tính"><Option value="Nam">Nam</Option><Option value="Nữ">Nữ</Option><Option value="Khác">Khác</Option></Select> </Form.Item>
+                  <Form.Item name="numberPhone" label="Số điện thoại"> <Input placeholder="Nhập số điện thoại" /> </Form.Item>
                 </Col>
-                
-                {/* Thông tin chính */}
-                <Col span={18}>
-                  <Row gutter={24}>
-                    <Col span={12}>
-                      <Form.Item 
-                        name="email" 
-                        label="Email công việc" 
-                        rules={[{ type: 'email', message: 'Email không hợp lệ!' }]}
-                      >
-                        <Input disabled placeholder="Email công việc" />
-                      </Form.Item>
-                    </Col>
-                    
-                    <Col span={12}>
-                      <Form.Item 
-                        name="workplace" 
-                        label="Phòng ban"
-                      >
-                        <Select placeholder="Chọn phòng ban">
-                          <Option value="Hà Nội">Hà Nội</Option>
-                          <Option value="Hồ Chí Minh">Hồ Chí Minh</Option>
-                          <Option value="Đà Nẵng">Đà Nẵng</Option>
-                        </Select>
-                      </Form.Item>
-                    </Col>
-
-                    <Col span={12}>
-                      <Form.Item 
-                        name="fullName" 
-                        label="Họ và tên"
-                        rules={[{ required: true, message: 'Vui lòng nhập họ tên!' }]}
-                      >
-                        <Input placeholder="Họ và tên" />
-                      </Form.Item>
-                    </Col>
-
-                    <Col span={12}>
-                      <Form.Item 
-                        name="birthDate" 
-                        label="Ngày sinh nhật"
-                      >
-                        <DatePicker 
-                          style={{ width: '100%' }} 
-                          format="DD/MM/YYYY"
-                          placeholder="DD/MM/YYYY" 
-                        />
-                      </Form.Item>
-                    </Col>
-                  </Row>
-                </Col>
-
-                <Divider />
-
-                <Col span={24}>
-                  <Title level={5} style={{ marginTop: '16px' }}>Thông tin cá nhân</Title>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="sex" label="Giới tính">
-                    <Select placeholder="Chọn giới tính">
-                      <Option value="Nam">Nam</Option>
-                      <Option value="Nữ">Nữ</Option>
-                      <Option value="Khác">Khác</Option>
-                    </Select>
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="numberPhone" label="Số điện thoại">
-                    <Input placeholder="Nhập số điện thoại" />
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="maritalStatus" label="Tình trạng hôn nhân">
-                    <Select placeholder="Chọn tình trạng">
-                      <Option value="Độc thân">Độc thân</Option>
-                      <Option value="Đã kết hôn">Đã kết hôn</Option>
-                      <Option value="Ly hôn">Ly hôn</Option>
-                    </Select>
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="nation" label="Dân tộc">
-                    <Input placeholder="Nhập dân tộc" />
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="religion" label="Tôn giáo">
-                    <Input placeholder="Nhập tôn giáo" />
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="currentResidence" label="Nơi ở hiện tại">
-                    <Input placeholder="Nhập địa chỉ" />
-                  </Form.Item>
-                </Col>
-
-                <Col span={24}>
-                  <Form.Item name="originalPlace" label="Quê quán">
-                    <Input placeholder="Nhập quê quán" />
-                  </Form.Item>
-                </Col>
-
-                <Divider />
-                
-                <Col span={24}>
-                  <Title level={5} style={{ marginTop: '16px' }}>Sở thích</Title>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="interest" label="Sở thích">
-                    <Input placeholder="Nhập sở thích..." />
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="favoriteColor" label="Màu sắc yêu thích">
-                    <Input placeholder="Nhập màu sắc..." />
-                  </Form.Item>
-                </Col>
-
-                <Col span={8}>
-                  <Form.Item name="favoriteFood" label="Món ăn yêu thích">
-                    <Input placeholder="Nhập món ăn..." />
+                <Col span={12}>
+                  <Title level={5}>Thông tin cá nhân</Title>
+                  <Form.Item name="maritalStatus" label="Tình trạng hôn nhân"> <Select placeholder="Chọn tình trạng"><Option value="Độc thân">Độc thân</Option><Option value="Đã kết hôn">Đã kết hôn</Option><Option value="Ly hôn">Ly hôn</Option></Select> </Form.Item>
+                  <Form.Item name="nation" label="Dân tộc"> <Input placeholder="Nhập dân tộc" /> </Form.Item>
+                  <Form.Item name="religion" label="Tôn giáo"> <Input placeholder="Nhập tôn giáo" /> </Form.Item>
+                  <Form.Item name="currentResidence" label="Nơi ở hiện tại"> <Input placeholder="Nhập địa chỉ" /> </Form.Item>
+                  <Form.Item name="originalPlace" label="Quê quán"> <Input placeholder="Nhập quê quán" /> </Form.Item>
+                  <Form.Item name="interest" label="Sở thích"> <Input placeholder="Nhập sở thích..." /> </Form.Item>
+                  <Form.Item name="favoriteColor" label="Màu sắc yêu thích"> <Input placeholder="Nhập màu sắc..." /> </Form.Item>
+                  <Form.Item name="favoriteFood" label="Món ăn yêu thích"> <Input placeholder="Nhập món ăn..." /> </Form.Item>
+                  <Form.Item label="Avatar">
+                    <Upload
+                      name="file"
+                      listType="picture-card"
+                      className="avatar-uploader"
+                      showUploadList={false}
+                      beforeUpload={beforeUpload}
+                      accept="image/*"
+                    >
+                      {imageUrl ? (
+                        <img src={imageUrl} alt="Avatar" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: '50%' }} />
+                      ) : (
+                        uploadButton
+                      )}
+                    </Upload>
+                    <div style={{ color: '#888', fontSize: 12 }}>Kích thước tối đa: 5MB. Định dạng: JPG, PNG</div>
                   </Form.Item>
                 </Col>
               </Row>
-
               <div style={{ marginTop: '24px', textAlign: 'right' }}>
-                <Button 
-                  type="primary"
-                  htmlType="submit"
-                  icon={<SaveOutlined />}
-                  loading={saving}
-                >
-                  Lưu thay đổi
-                </Button>
+                <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving}>Lưu thay đổi</Button>
               </div>
             </Form>
           </TabPane>
