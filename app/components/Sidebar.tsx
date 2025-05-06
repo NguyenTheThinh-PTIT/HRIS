@@ -72,10 +72,22 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed }) => {
   ];
 
   // Find current selected key based on pathname
-  const selectedKey = items.find(item => 
-    location.pathname === item.key || 
-    (item.key !== '/dashboard' && location.pathname.startsWith(item.key))
-  )?.key || '/dashboard';
+  const selectedKey = items.find(item => {
+    // Handle exact match first
+    if (location.pathname === item.key) return true;
+    
+    // Handle user detail pages - ensure they show users tab as selected
+    if (item.key === '/dashboard/users' && location.pathname.startsWith('/dashboard/users/')) {
+      return true;
+    }
+    
+    // Handle other nested routes for other sections
+    if (item.key !== '/dashboard' && location.pathname.startsWith(item.key)) {
+      return true;
+    }
+    
+    return false;
+  })?.key || '/dashboard';
 
   return (
     <Sider

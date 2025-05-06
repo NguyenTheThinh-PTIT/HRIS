@@ -164,9 +164,12 @@ const UserList: React.FC = () => {
   const handleDeleteUser = async (userId: string) => {
     try {
       setLoading(true);
+      // Gọi API xóa người dùng
       await deleteUser(userId);
-      message.success('Xóa người dùng thành công');
-      loadUsers(); // Tải lại danh sách sau khi xóa
+      // Xóa người dùng khỏi state sau khi xóa thành công
+      setUsers(prevUsers => prevUsers.filter(user => user.key !== userId));
+      // Hiển thị thông báo thành công
+      message.success('Đã xóa người dùng thành công');
     } catch (error) {
       console.error('Không thể xóa người dùng:', error);
       message.error('Không thể xóa người dùng. Vui lòng thử lại sau.');
@@ -227,16 +230,10 @@ const UserList: React.FC = () => {
       dataIndex: 'status',
       key: 'status',
       width: '12%',
-      render: (text: string) => {
-        let color = 'green';
-        if (text === 'Đã kết hôn') {
-          color = 'blue';
-        } else if (text === 'Ly hôn') {
-          color = 'red';
-        }
+      render: (text: string, record: UserData) => {
         return (
-          <Tag color={color}>
-            {text}
+          <Tag color={record.isDelete === 1 ? 'red' : 'green'}>
+            {record.isDelete === 1 ? 'Không hoạt động' : 'Hoạt động'}
           </Tag>
         );
       },
