@@ -69,6 +69,7 @@ export default function UserProfile() {
       try {
         setLoading(true);
         const data = await fetchCurrentUserInfo();
+        console.log('API response:', data);
         setUserInfo(data);
         
         // Cập nhật form với dữ liệu từ API
@@ -77,23 +78,9 @@ export default function UserProfile() {
           birthDate: data.birthDate ? dayjs(data.birthDate) : null,
         });
         
-        // Cập nhật ảnh đại diện nếu có
+        // Cập nhật ảnh đại diện nếu có - sử dụng URL trực tiếp từ API
         if (data.avatarUrl) {
-          console.log('Đường dẫn avatar từ API:', data.avatarUrl);
-          
-          // Kiểm tra nếu đường dẫn đã có http/https, sử dụng trực tiếp
-          // Nếu không, thêm base URL
-          let fullAvatarUrl = data.avatarUrl;
-          if (data.avatarUrl && !data.avatarUrl.startsWith('http')) {
-            if (data.avatarUrl.startsWith('/')) {
-              fullAvatarUrl = `http://localhost:8080${data.avatarUrl}`;
-            } else {
-              fullAvatarUrl = `http://localhost:8080/${data.avatarUrl}`;
-            }
-          }
-          
-          console.log('Đường dẫn avatar đầy đủ:', fullAvatarUrl);
-          setImageUrl(fullAvatarUrl);
+          setImageUrl(data.avatarUrl);
         }
       } catch (error) {
         console.error('Không thể tải thông tin người dùng:', error);
@@ -139,42 +126,36 @@ export default function UserProfile() {
   const handleSubmit = async (values: any) => {
     try {
       setSaving(true);
+      console.log('Form values before submit:', values);
+      
       // Chuyển đổi định dạng ngày
       const formattedValues = {
         ...values,
         birthDate: values.birthDate ? values.birthDate.format('YYYY-MM-DD') : null,
       };
-      // Nếu có ảnh mới, gửi kèm FormData
-      let updatedUserData;
+      
+      console.log('Formatted values to send:', formattedValues);
+      
+      // Tạo FormData mới
+      const formData = new FormData();
+      
+      // Thêm file nếu có
       if (imageFile) {
-        const formData = new FormData();
         formData.append('file', imageFile);
-        formData.append('metadata', JSON.stringify(formattedValues));
-        // Gọi API trực tiếp qua fetch (hoặc bạn có thể thêm hàm vào userService)
-        const token = getAuthToken();
-        const response = await fetch('http://localhost:8080/user/update_user_current', {
-          method: 'PUT',
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-          body: formData,
-        });
-        if (!response.ok) throw new Error('Cập nhật thất bại');
-        updatedUserData = await response.json();
-      } else {
-        updatedUserData = await updateCurrentUserInfo(formattedValues);
       }
+      
+      // Gọi API để cập nhật thông tin
+      const updatedUserData = await updateCurrentUserInfo(formattedValues, formData);
+      console.log('Response from API:', updatedUserData);
+      
+      // Cập nhật state với dữ liệu mới
       setUserInfo(updatedUserData);
+      
       // Cập nhật URL ảnh từ API response
-      if (updatedUserData.avatarUrl) {
-        let fullAvatarUrl = updatedUserData.avatarUrl;
-        if (updatedUserData.avatarUrl && !updatedUserData.avatarUrl.startsWith('http')) {
-          if (updatedUserData.avatarUrl.startsWith('/')) {
-            fullAvatarUrl = `http://localhost:8080${updatedUserData.avatarUrl}`;
-          } else {
-            fullAvatarUrl = `http://localhost:8080/${updatedUserData.avatarUrl}`;
-          }
-        }
-        setImageUrl(fullAvatarUrl);
+      if (updatedUserData?.avatarUrl) {
+        setImageUrl(updatedUserData.avatarUrl);
       }
+      
       setImageFile(null);
       messageApi.success('Thông tin đã được cập nhật thành công');
     } catch (error) {
@@ -234,24 +215,24 @@ export default function UserProfile() {
               <Row gutter={32}>
                 <Col span={12}>
                   <Title level={5}>Thông tin cơ bản</Title>
-                  <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên!' }]}> <Input placeholder="Họ và tên" /> </Form.Item>
-                  <Form.Item name="email" label="Email công việc" rules={[{ type: 'email', message: 'Email không hợp lệ!' }]}> <Input disabled placeholder="Email công việc" /> </Form.Item>
-                  <Form.Item name="birthDate" label="Ngày sinh nhật"> <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="DD/MM/YYYY" /> </Form.Item>
-                  <Form.Item name="studentCode" label="Mã sinh viên"> <Input placeholder="Mã sinh viên" /> </Form.Item>
-                  <Form.Item name="workplace" label="Phòng ban"> <Select placeholder="Chọn phòng ban"><Option value="Hà Nội">Hà Nội</Option><Option value="Hồ Chí Minh">Hồ Chí Minh</Option><Option value="Đà Nẵng">Đà Nẵng</Option></Select> </Form.Item>
-                  <Form.Item name="sex" label="Giới tính"> <Select placeholder="Chọn giới tính"><Option value="Nam">Nam</Option><Option value="Nữ">Nữ</Option><Option value="Khác">Khác</Option></Select> </Form.Item>
-                  <Form.Item name="numberPhone" label="Số điện thoại"> <Input placeholder="Nhập số điện thoại" /> </Form.Item>
+                  <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên!' }]}> <Input value={userInfo?.fullName} /> </Form.Item>
+                  <Form.Item name="email" label="Email công việc" rules={[{ type: 'email', message: 'Email không hợp lệ!' }]}> <Input disabled value={userInfo?.email} /> </Form.Item>
+                  <Form.Item name="birthDate" label="Ngày sinh nhật"> <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" /> </Form.Item>
+                  <Form.Item name="studentCode" label="Mã sinh viên"> <Input value={userInfo?.studentCode} /> </Form.Item>
+                  <Form.Item name="workplace" label="Phòng ban"> <Select defaultValue={userInfo?.workplace}><Option value="Hà Nội">Hà Nội</Option><Option value="Hồ Chí Minh">Hồ Chí Minh</Option><Option value="Đà Nẵng">Đà Nẵng</Option></Select> </Form.Item>
+                  <Form.Item name="sex" label="Giới tính"> <Select defaultValue={userInfo?.sex}><Option value="Nam">Nam</Option><Option value="Nữ">Nữ</Option><Option value="Khác">Khác</Option></Select> </Form.Item>
+                  <Form.Item name="numberPhone" label="Số điện thoại"> <Input value={userInfo?.numberPhone} /> </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Title level={5}>Thông tin cá nhân</Title>
-                  <Form.Item name="maritalStatus" label="Tình trạng hôn nhân"> <Select placeholder="Chọn tình trạng"><Option value="Độc thân">Độc thân</Option><Option value="Đã kết hôn">Đã kết hôn</Option><Option value="Ly hôn">Ly hôn</Option></Select> </Form.Item>
-                  <Form.Item name="nation" label="Dân tộc"> <Input placeholder="Nhập dân tộc" /> </Form.Item>
-                  <Form.Item name="religion" label="Tôn giáo"> <Input placeholder="Nhập tôn giáo" /> </Form.Item>
-                  <Form.Item name="currentResidence" label="Nơi ở hiện tại"> <Input placeholder="Nhập địa chỉ" /> </Form.Item>
-                  <Form.Item name="originalPlace" label="Quê quán"> <Input placeholder="Nhập quê quán" /> </Form.Item>
-                  <Form.Item name="interest" label="Sở thích"> <Input placeholder="Nhập sở thích..." /> </Form.Item>
-                  <Form.Item name="favoriteColor" label="Màu sắc yêu thích"> <Input placeholder="Nhập màu sắc..." /> </Form.Item>
-                  <Form.Item name="favoriteFood" label="Món ăn yêu thích"> <Input placeholder="Nhập món ăn..." /> </Form.Item>
+                  <Form.Item name="maritalStatus" label="Tình trạng hôn nhân"> <Select defaultValue={userInfo?.maritalStatus}><Option value="Độc thân">Độc thân</Option><Option value="Đã kết hôn">Đã kết hôn</Option><Option value="Ly hôn">Ly hôn</Option></Select> </Form.Item>
+                  <Form.Item name="nation" label="Dân tộc"> <Input value={userInfo?.nation} /> </Form.Item>
+                  <Form.Item name="religion" label="Tôn giáo"> <Input value={userInfo?.religion} /> </Form.Item>
+                  <Form.Item name="currentResidence" label="Nơi ở hiện tại"> <Input value={userInfo?.currentResidence} /> </Form.Item>
+                  <Form.Item name="originalPlace" label="Quê quán"> <Input value={userInfo?.originalPlace} /> </Form.Item>
+                  <Form.Item name="interest" label="Sở thích"> <Input value={userInfo?.interest} /> </Form.Item>
+                  <Form.Item name="favoriteColor" label="Màu sắc yêu thích"> <Input value={userInfo?.favoriteColor} /> </Form.Item>
+                  <Form.Item name="favoriteFood" label="Món ăn yêu thích"> <Input value={userInfo?.favoriteFood} /> </Form.Item>
                   <Form.Item label="Avatar">
                     <Upload
                       name="file"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Table,
   Button,
@@ -34,6 +35,7 @@ const { TextArea } = Input;
 const { Title } = Typography;
 
 const UserManagement: React.FC = () => {
+  const navigate = useNavigate(); // Hook cho điều hướng
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -63,6 +65,12 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  // Hàm điều hướng đến trang chi tiết nhân sự
+  const navigateToUserDetail = (userId: number) => {
+    navigate(`/dashboard/users/${userId}`);
+  };
+
+  // Giữ lại handleShowDetail để hỗ trợ tương thích ngược
   const handleShowDetail = async (userId: number) => {
     try {
       setDetailLoading(true);
@@ -108,11 +116,18 @@ const UserManagement: React.FC = () => {
 
   const handleDeleteUser = async (userId: number) => {
     try {
+      setLoading(true);
+      // Call API to delete user
       await userService.deleteUser(userId);
-      message.success('User deleted successfully');
-      fetchUsers();
+      // Remove the user from the local state
+      setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+      // Show success message
+      message.success('Xóa người dùng thành công');
     } catch (error) {
-      message.error('Failed to delete user');
+      console.error('Error deleting user:', error);
+      message.error('Không thể xóa người dùng. Vui lòng thử lại sau.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -145,7 +160,14 @@ const UserManagement: React.FC = () => {
       title: 'Full Name',
       dataIndex: 'fullName',
       key: 'fullName',
-      render: (text: string) => <b>{text}</b>,
+      render: (text: string, record: any) => (
+        <a 
+          onClick={() => navigateToUserDetail(record.id)}
+          style={record.isDelete === 1 ? { textDecoration: 'line-through', color: '#999' } : {}}
+        >
+          <b>{text}</b> {record.isDelete === 1 && <Tag color="red">Đã xóa</Tag>}
+        </a>
+      ),
     },
     {
       title: 'Email',
@@ -162,9 +184,9 @@ const UserManagement: React.FC = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => (
-        <Tag color={status === 'active' ? 'green' : 'red'} style={{ fontWeight: 500 }}>
-          {status?.toUpperCase()}
+      render: (_: string, record: any) => (
+        <Tag color={record.isDelete === 1 ? 'red' : 'green'} style={{ fontWeight: 500 }}>
+          {record.isDelete === 1 ? 'Không hoạt động' : 'Hoạt động'}
         </Tag>
       ),
     },
@@ -185,9 +207,9 @@ const UserManagement: React.FC = () => {
         <Space size="middle">
           <Button
             icon={<EyeOutlined />}
-            onClick={() => handleShowDetail(record.id)}
+            onClick={() => navigateToUserDetail(record.id)}
             shape="circle"
-            title="Detail"
+            title="Chi tiết"
           />
           <Button
             type="primary"
@@ -201,15 +223,15 @@ const UserManagement: React.FC = () => {
               setModalVisible(true);
             }}
             shape="circle"
-            title="Edit"
+            title="Chỉnh sửa"
           />
           <Popconfirm
-            title="Are you sure you want to delete this user?"
+            title="Bạn có chắc chắn muốn xóa nhân sự này?"
             onConfirm={() => handleDeleteUser(record.id)}
-            okText="Yes"
-            cancelText="No"
+            okText="Đồng ý"
+            cancelText="Hủy"
           >
-            <Button type="primary" danger icon={<DeleteOutlined />} shape="circle" title="Delete" />
+            <Button type="primary" danger icon={<DeleteOutlined />} shape="circle" title="Xóa" />
           </Popconfirm>
           <Select
             defaultValue={record.roles?.[0] || 'User'}
@@ -445,4 +467,4 @@ const UserManagement: React.FC = () => {
   );
 };
 
-export default UserManagement; 
+export default UserManagement;

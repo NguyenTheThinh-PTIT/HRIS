@@ -67,8 +67,13 @@ export default function LoginForm() {
       // Redux sẽ tự động cập nhật isAuthenticated và useEffect sẽ xử lý việc chuyển hướng
     } catch (err: any) {
       console.error("Login error:", err);
-      // Handle error message
-      setError(err.message || "Đăng nhập thất bại. Vui lòng thử lại.");
+      // Handle specific error for deleted users
+      if (err.message === 'USER_DELETED') {
+        setError("Tài khoản này đã bị xóa. Vui lòng liên hệ quản trị viên.");
+      } else {
+        // Handle other errors
+        setError(err.message || "Đăng nhập thất bại. Vui lòng thử lại.");
+      }
     } finally {
       setIsLoading(false);
     }

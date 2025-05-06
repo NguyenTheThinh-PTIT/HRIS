@@ -3,7 +3,7 @@ import { apiService } from '~/utils/api';
 export interface TeamMember {
   userId: number;
   teamId: number;
-  role: string;
+  roleTeam: string; // Sửa từ role thành roleTeam để khớp với API backend
   jobDetail?: string;
   startDate?: string;
 }
