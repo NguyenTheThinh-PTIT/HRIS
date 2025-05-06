@@ -5,5 +5,5 @@ import storage from 'redux-persist/lib/storage'; // localStorage
 export const persistConfig = {
   key: 'root',
   storage,
-  whitelist: ['auth'], // Chỉ lưu trữ auth state
+  whitelist: ['auth', 'notification'], // store notification and auth and chat
 };

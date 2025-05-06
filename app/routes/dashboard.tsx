@@ -4,6 +4,7 @@ import MainLayout from '../components/MainLayout';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearCredentials, selectIsAuthenticated } from '../store/authSlice';
 import { isTokenExpired } from '~/utils/checktokenexpired';
+import { connectSocket } from '~/services/socketService';
 
 export function meta() {
   return [
@@ -35,6 +36,7 @@ export default function Dashboard() {
           dispatch(clearCredentials());
           navigate('/');
         }
+        connectSocket(token);
       } catch (err) {
         dispatch(clearCredentials());
         navigate('/');
@@ -47,6 +49,7 @@ export default function Dashboard() {
   if (!isAuth) {
     return null;
   }
+
 
   // Nếu đã xác thực, hiển thị layout
   return <MainLayout />;

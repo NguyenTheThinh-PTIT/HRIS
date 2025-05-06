@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { connectSocket, disconnectSocket } from '~/services/socketService';
 
 interface User {
   id?: string;
@@ -38,11 +39,13 @@ const authSlice = createSlice({
       };
       state.token = token;
       state.isAuthenticated = true;
+      connectSocket(token);
     },
     clearCredentials: (state) => {
       state.user = null;
       state.token = null;
       state.isAuthenticated = false;
+      disconnectSocket();
     },
   },
 });

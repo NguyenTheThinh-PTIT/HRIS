@@ -85,7 +85,7 @@ export const fetchCreatedTasks = async () => {
  */
 export const fetchTaskById = async (taskId: number | string) => {
     try {
-        const response = await apiService.get(`/task/display/${taskId}`);
+        const response = await apiService.post(`/task/filter`, {id: taskId});
         return response;
     } catch (error) {
         console.error(`Error fetching task with ID ${taskId}:`, error);

@@ -18,6 +18,7 @@ import { selectCurrentUser } from '~/store/authSlice';
 import { fetchCurrentUserInfo } from '~/services/userService';
 import ptitLogo from '~/assets/Watermark-TYP.png';
 import '~/styles/sidebar.css';
+import NotificationBell from './notifications/NotificationBell';
 
 const { Header: AntHeader } = Layout;
 
@@ -185,13 +186,8 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       {/* Right side - Notifications & User Dropdown */}
       <div style={{ display: 'flex', alignItems: 'center' }}>
         <Space size={16}>
-          <Badge count={notificationCount}>
-            <Button 
-              type="text" 
-              icon={<BellOutlined style={{ fontSize: '20px', color: 'white' }} />}
-              style={{ background: 'transparent' }}
-            />
-          </Badge>
+          <NotificationBell />
+
           <Button 
             type="text" 
             icon={<QuestionCircleOutlined style={{ fontSize: '20px', color: 'white' }} />}

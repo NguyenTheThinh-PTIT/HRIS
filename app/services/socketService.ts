@@ -1,0 +1,57 @@
+// src/socketService.ts
+import SockJS from 'sockjs-client'
+import { Client } from '@stomp/stompjs'; // NOT 'stompjs'
+import { store } from '../store';
+import { addNotification } from '../store/notificationSlice';
+import { addMessage } from '../store/chatSlice';
+
+let stompClient: Client | null = null;
+
+export const connectSocket = (token: string) => {
+  const socket = new SockJS('http://localhost:8080/ws?token='+ token);
+  stompClient = new Client({
+    webSocketFactory: () => socket,
+    onConnect: () => {
+      console.log('✅ WebSocket connected');
+
+      stompClient?.subscribe('/user/queue/notifications', (msg) => {
+        const payload = JSON.parse(msg.body);
+        console.log("new noti", payload);
+        store.dispatch(addNotification(payload));
+      });
+
+      stompClient?.subscribe('/user/queue/messages', (msg) => {
+        const payload = JSON.parse(msg.body);
+        console.log("new chat", payload);
+        store.dispatch(addMessage(payload));
+      });
+    },
+    onStompError: (frame) => {
+      console.error('WebSocket error:', frame.body);
+    },
+    debug: () => {},
+  });
+
+  stompClient.activate();
+};
+
+export const disconnectSocket = () => {
+  if (stompClient) {
+    stompClient.deactivate();
+    stompClient = null;
+  }
+};
+
+export const sendMessage = (msg: {
+  sender: string;
+  receiver: string;
+  taskId: string;
+  content: string;
+  type: 'text' | 'image' | 'file';
+}) => {
+  if (stompClient && stompClient.connected) {
+    stompClient.publish({ destination: '/app/chat.send', body: JSON.stringify(msg) });
+  } else {
+    console.warn('WebSocket not connected!');
+  }
+};
