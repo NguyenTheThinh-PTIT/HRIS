@@ -83,8 +83,25 @@ export const apiService = {
   delete: (url: string) => api.delete(url),
 
   // Thêm hỗ trợ form-data:
-  postFormData: (url: string, formData: FormData, params?: any) =>
-    api.post(url, formData, { params }),
+  postFileWithJsonMetadata: (
+    url: string,
+    file: File | null,
+    metadata: Record<string, any>
+  ) => {
+    const formData = new FormData();
+
+    if (file) {
+      formData.append('file', file);
+    }
+
+    const metadataBlob = new Blob(
+      [JSON.stringify(metadata)],
+      { type: 'application/json' }
+    );
+    formData.append('metadata', metadataBlob);
+
+    return api.post(url, formData);
+  },
 
   putFormData: (url: string, formData: FormData, params?: any) =>
     api.put(url, formData, { params }),

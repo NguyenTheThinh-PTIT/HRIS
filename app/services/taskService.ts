@@ -26,9 +26,9 @@ export interface ConfirmTaskDTO {
  * @param formData Form data with task information and optional file
  * @returns Promise with created task
  */
-export const createTask = async (formData: any) => {
+export const createTask = async (file: File, metadata: any) => {
     try {
-        const response = await apiService.postFormData('/task/create', formData);
+        const response = await apiService.postFileWithJsonMetadata('/task/create_task', file, metadata);
         return response;
     } catch (error) {
         console.error('Error creating task:', error);

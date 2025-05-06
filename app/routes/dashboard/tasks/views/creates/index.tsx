@@ -12,6 +12,8 @@ const { RangePicker } = DatePicker;
 import TextArea from 'antd/es/input/TextArea';
 import { fetchMembersByTeamId, fetchTeamMembers, fetchTeams } from '~/services/teamService';
 import { createTask } from '~/services/taskService';
+import { getAuthToken } from '~/utils/auth';
+import { apiService } from '~/utils/api';
 
 // Define Zod schema
 const createSchema = z.object({
@@ -65,6 +67,7 @@ export default function Create() {
         const fetchUsersByTeamId = async () => {
             const response = await fetchMembersByTeamId(teamId);
             if (response) {
+                console.log('response', response);
                 setMemberOfTeam(response);
             }
             else {
@@ -115,17 +118,40 @@ export default function Create() {
             teamId: data.teamId,
             assignedToUserId: data.assignedToUserId,
         };
-        formData.append('metadata', JSON.stringify(metadata));
+        const metadataBlob = new Blob(
+            [JSON.stringify(metadata)],
+            { type: 'application/json' } // browser sẽ set Content-Type đúng
+        );
+        formData.append('metadata', metadataBlob);
 
-        const response = await createTask(formData);
-        if (response) {
-            message.success('Tạo công việc thành công!');
-            reset(); // Reset form after successful submission
-            navigate('/dashboard/tasks'); // Navigate to tasks page after successful submission
-        }
-        else {
+        fetch('http://localhost:8080/task/create', {
+            method: 'POST',
+            headers: {
+                "Authorization": `Bearer ${getAuthToken()}`,
+            },
+            body: formData,
+        }).then((response) => {
+            if (response.ok) {
+                message.success('Tạo công việc thành công!');
+                reset(); // Reset form after successful submission
+                navigate('/dashboard/tasks'); // Navigate to tasks page after successful submission
+            } else {
+                message.error('Tạo công việc thất bại!');
+            }
+        }).catch((error) => { 
+            console.error('Error creating task:', error);
             message.error('Tạo công việc thất bại!');
-        }
+            setError('root', {
+                message: 'Lỗi khi tạo công việc',});
+        });
+        // if (response) {
+        //     message.success('Tạo công việc thành công!');
+        //     reset(); // Reset form after successful submission
+        //     // navigate('/dashboard/tasks'); // Navigate to tasks page after successful submission
+        // }
+        // else {
+        //     message.error('Tạo công việc thất bại!');
+        // }
     };
 
     return (
@@ -285,8 +311,8 @@ export default function Create() {
                                         {...field}
                                         placeholder="Chọn người"
                                         options={(memberOfTeam ?? []).map((member) => ({
-                                            value: member.id,
-                                            label: member.user.fullName,
+                                            value: member.user.id,
+                                            label: member.user.fullName + member.user.id,
                                         }))}
                                         style={{ width: '100%' }}
                                     />
