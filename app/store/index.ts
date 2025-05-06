@@ -5,11 +5,14 @@ import { useDispatch, useSelector, type TypedUseSelectorHook } from 'react-redux
 
 // Import reducers
 import authReducer from './authSlice';
+import notificationReducer from './notificationSlice'
+import chatReducer from './chatSlice'
 
 // Combine reducers
 const rootReducer = combineReducers({
   auth: authReducer,
-  // Thêm các reducer khác nếu cần
+  notification: notificationReducer,
+  chat: chatReducer,
 });
 
 // Tạo persisted reducer

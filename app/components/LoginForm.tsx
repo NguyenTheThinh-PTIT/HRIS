@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Form, Input, Button, Checkbox, 
+import {
+  Form, Input, Button, Checkbox,
   Typography, message
 } from "antd";
-import { 
+import {
   UserOutlined, LockOutlined
 } from "@ant-design/icons";
-import { login } from "~/utils/auth"; 
-import ptitLogo from "~/assets/Watermark-TYP.png"; 
-import { useSelector } from 'react-redux';
+import { login } from "~/utils/auth";
+import ptitLogo from "~/assets/Watermark-TYP.png";
+import { useDispatch, useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '~/store/authSlice';
+import { apiService } from "~/utils/api";
+import { setNotifications } from "~/store/notificationSlice";
+import { connectSocket } from "~/services/socketService";
 
 const { Text, Link } = Typography;
 
@@ -24,10 +27,10 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loginForm] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
-  
+  const dispatch = useDispatch();
   // Sử dụng selector từ Redux store
   const isAuthenticated = useSelector(selectIsAuthenticated);
-  
+
   // Nếu người dùng đã đăng nhập, chuyển hướng đến dashboard
   useEffect(() => {
     if (isAuthenticated) {
@@ -49,10 +52,18 @@ export default function LoginForm() {
       // Call the login API (sẽ tự động lưu vào Redux store)
       const response = await login(values.username, values.password);
       console.log("Login successful:", response);
-      
+
+      apiService.get("/notification/display").then((responses) => {
+        console.log("get all noti", responses);
+        dispatch(setNotifications(responses));
+      }).catch((error) => {
+        console.error("Failed to fetch notifications:", error);
+      });
+      // connectSocket(response.token);
+
       // Success message
       messageApi.success("Đăng nhập thành công!");
-      
+
       // Redux sẽ tự động cập nhật isAuthenticated và useEffect sẽ xử lý việc chuyển hướng
     } catch (err: any) {
       console.error("Login error:", err);
@@ -64,33 +75,33 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="login-container" style={{ 
-      maxWidth: 400, 
-      width: '100%', 
-      margin: '0 auto', 
+    <div className="login-container" style={{
+      maxWidth: 400,
+      width: '100%',
+      margin: '0 auto',
       backgroundColor: 'white',
       borderRadius: '8px',
       boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
     }}>
       {contextHolder} {/* For message component */}
-      
+
       {/* Logo ở giữa trang */}
-      <div style={{ 
+      <div style={{
         display: 'flex',
         justifyContent: 'center',
         marginTop: '-40px',
         marginBottom: '20px'
       }}>
-        <img 
-          src={ptitLogo} 
-          alt="Tôi yêu PTIT" 
-          style={{ 
+        <img
+          src={ptitLogo}
+          alt="Tôi yêu PTIT"
+          style={{
             height: '80px',
             filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.1))'
-          }} 
+          }}
         />
       </div>
-      
+
       <div style={{ textAlign: 'center', marginBottom: '24px' }}>
         <h2 style={{ fontSize: '24px', fontWeight: 'bold', margin: 0 }}>Đăng nhập</h2>
         <p style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.45)', marginTop: '8px' }}>
@@ -103,7 +114,7 @@ export default function LoginForm() {
           {error}
         </div>
       )}
-      
+
       <Form
         name="login-form"
         form={loginForm}
@@ -116,12 +127,12 @@ export default function LoginForm() {
           name="username"
           rules={[{ required: true, message: "Vui lòng nhập tên đăng nhập!" }]}
         >
-          <Input 
-            prefix={<UserOutlined className="site-form-item-icon" />} 
-            placeholder="Email hoặc tên đăng nhập" 
+          <Input
+            prefix={<UserOutlined className="site-form-item-icon" />}
+            placeholder="Email hoặc tên đăng nhập"
           />
         </Form.Item>
-        
+
         <Form.Item
           name="password"
           rules={[{ required: true, message: "Vui lòng nhập mật khẩu!" }]}
@@ -131,7 +142,7 @@ export default function LoginForm() {
             placeholder="Mật khẩu"
           />
         </Form.Item>
-        
+
         <Form.Item>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Form.Item name="remember" valuePropName="checked" noStyle>
@@ -142,12 +153,12 @@ export default function LoginForm() {
             </Link>
           </div>
         </Form.Item>
-        
+
         <Form.Item>
-          <Button 
-            type="primary" 
-            htmlType="submit" 
-            className="login-form-button" 
+          <Button
+            type="primary"
+            htmlType="submit"
+            className="login-form-button"
             block
             loading={isLoading}
           >
@@ -155,11 +166,11 @@ export default function LoginForm() {
           </Button>
         </Form.Item>
       </Form>
-      
+
       {/* Footer */}
-      <div style={{ 
-        textAlign: 'center', 
-        fontSize: '12px', 
+      <div style={{
+        textAlign: 'center',
+        fontSize: '12px',
         color: 'rgba(0, 0, 0, 0.45)',
         padding: '16px 0'
       }}>
