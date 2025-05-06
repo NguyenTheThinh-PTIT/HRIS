@@ -17,7 +17,6 @@ export default function TasksManage() {
     const navigate = useNavigate();
 
     const handleFilterSubmit = (data: any) => {
-        console.log('Data từ Filter:', data);
         setFilterData(data);
     };
 

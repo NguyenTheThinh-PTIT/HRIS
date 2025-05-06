@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,6 +12,7 @@ import {
   Space,
 } from 'antd';
 import dayjs from 'dayjs';
+import { apiService } from '~/utils/api';
 
 const { RangePicker } = DatePicker;
 
@@ -19,7 +20,7 @@ const { RangePicker } = DatePicker;
 const filterSchema = z.object({
   taskId: z.string().optional(),
   userType: z.string().optional(),
-  userId: z.string().optional(),
+  userId: z.number().optional(),
   createdAt: z
     .array(z.any()) // nhận bất kỳ kiểu nào
     .optional()
@@ -44,6 +45,18 @@ type FilterProps = {
 };
 
 export default function Filter({ onSubmitFilter }: FilterProps) {
+  const [userData, setUserData] = React.useState<any[]>([]);
+
+  //call all user
+  useEffect(() => {
+    const fetchData = async () => {
+      const response = await apiService.get("/user/display/all");
+      setUserData(response);
+      console.log(response)
+    };
+    fetchData();
+  }, []);
+
   const {
     control,
     handleSubmit,
@@ -55,7 +68,7 @@ export default function Filter({ onSubmitFilter }: FilterProps) {
     defaultValues: {
       taskId: '',
       userType: '',
-      userId: '',
+      userId: undefined,
       createdAt: undefined,
       taskName: '',
       status: '',
@@ -72,7 +85,17 @@ export default function Filter({ onSubmitFilter }: FilterProps) {
         ]
       : undefined,
   };
-    onSubmitFilter(formattedData);
+    const endData = {
+      id: formattedData.taskId ? formattedData.taskId : null,
+      power: formattedData.userType ? formattedData.userType : null,
+      userId: formattedData.userId ? formattedData.userId : null,
+      startTime: formattedData.createdAt ? formattedData.createdAt[0] : null,
+      endTime: formattedData.createdAt ? formattedData.createdAt[1] : null,
+      taskName: formattedData.taskName ? formattedData.taskName : null,
+      status: formattedData.status ? formattedData.status : null
+    }
+    console.log(endData)
+    onSubmitFilter(endData);
   };
 
   return (
@@ -119,8 +142,8 @@ export default function Filter({ onSubmitFilter }: FilterProps) {
                       showSearch
                       placeholder="Người nhận việc/giao việc"
                       options={[
-                        { value: '1', label: 'Người nhận việc' },
-                        { value: '2', label: 'Người giao việc' },
+                        { value: 'assignor', label: 'Người giao việc' },
+                        { value: 'assignee', label: 'Người nhận việc' },
                       ]}
                       style={{ width: '100%' }}
                     />
@@ -141,11 +164,12 @@ export default function Filter({ onSubmitFilter }: FilterProps) {
                       {...field}
                       showSearch
                       placeholder="Chọn giá trị"
-                      options={[
-                        { value: '1', label: 'Jack' },
-                        { value: '2', label: 'Lucy' },
-                        { value: '3', label: 'Tom' },
-                      ]}
+                      options={
+                        (userData ?? []).map((member) => ({
+                          value: member.id,
+                          label: member.fullName ,
+                      }))
+                      }
                       style={{ width: '100%' }}
                     />
                     {errors.userId && <span style={{ color: 'red' }}>{errors.userId.message}</span>}
@@ -207,11 +231,11 @@ export default function Filter({ onSubmitFilter }: FilterProps) {
                       showSearch
                       placeholder="Chọn trạng thái"
                       options={[
-                        { value: '1', label: 'Chờ xử lý' },
-                        { value: '2', label: 'Chờ kiểm tra' },
-                        { value: '4', label: 'Hủy bởi người giao' },
-                        { value: '5', label: 'Hoàn thành' },
-                        { value: '6', label: 'Người nhận từ chối' },
+                        { value: 'pending', label: 'Chờ xác nhận' },
+                        { value: 'accepted', label: 'Đang thực hiện' },
+                        { value: 'rejected', label: 'Đã từ chối' },
+                        { value: 'completed', label: 'Hoàn thành' },
+                        { value: 'not_completed', label: 'Không hoàn thành' },
                       ]}
                       style={{ width: '100%' }}
                     />

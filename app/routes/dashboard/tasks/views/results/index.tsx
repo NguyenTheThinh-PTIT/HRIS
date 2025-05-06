@@ -177,15 +177,35 @@ const columns: TableProps<DataType>['columns'] = [
 
 // ];
 
-export default function Results(filterData: any) {
+export default function Results({ filterData }: { filterData: any }) {
 
     const [dataQuery, setDataQuery] = React.useState<DataType[]>([]);
     const [firstData, setFirstData] = React.useState<DataType[]>([]);
+    
+    useEffect(() => {
+        const fetchData = async () => {
+            const responese = await apiService.post("/task/filter", filterData)
+            console.log(responese)
+            setFirstData(responese.map((item: any) => ({
+                taskId: item.id,
+                taskName: item.taskName,
+                taskContent: item.description,
+                taskAssigner: item.assignedBy,
+                taskAssignee: item.assignedTo,
+                confirmTime: item.confirmTime,
+                fromTime: item.startDate,
+                toTime: item.endDate,
+                createdAt: item.createdAt,
+                status: item.status,
+            })))
+        }
+
+        fetchData()
+    }, [filterData])
 
     useEffect(() => {
         const fetchData = async () => {
             const responese = await apiService.get('/task/current_user');
-            console.log('Dữ liệu từ API:', responese);
             setFirstData(responese.map((item: any) => ({
                 taskId: item.id,
                 taskName: item.taskName,
