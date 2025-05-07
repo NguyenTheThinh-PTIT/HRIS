@@ -275,6 +275,10 @@ public class TaskService {
                     }
                 }
                 else{
+                    if(LocalDateTime.now().isAfter(taskEntity.getEndDate())){ // chưa hết deadline thì chưa được bấm chưa hoàn thành.
+                        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body("chưa hết thời gian công việc nên chưa thể nói người nhận không hoàn thành công việc!");
+                    }
                     calculateScoreService.saveCalculateScore(0L,
                             10L, // thực ra là trừ 8 điểm do khi nhận việc đã được cộng 2 điểm rồi
                             "not completed task",
