@@ -4,16 +4,17 @@ import { getAuthToken } from '~/utils/auth';
 export interface TaskData {
   id?: number;
   taskName: string;
-  description: string;
+  description: String;
   startDate: string;
   endDate: string;
-  confirmTime?: number;
-  status?: string;
+  confirmTime?: String;
+  status: String;
   documentLink?: string;
   teamId: number;
   assignedToUserId?: number;
-  assignedBy?: any;
-  assignedTo?: any;
+  assignedBy?: String;
+  assignedTo?: String;
+  remindSent: boolean
 }
 
 export interface ConfirmTaskDTO {
@@ -85,7 +86,7 @@ export const fetchCreatedTasks = async () => {
  */
 export const fetchTaskById = async (taskId: number | string) => {
     try {
-        const response = await apiService.post(`/task/filter`, {id: taskId});
+        const response = await apiService.get(`/task/display/` + taskId);
         return response;
     } catch (error) {
         console.error(`Error fetching task with ID ${taskId}:`, error);

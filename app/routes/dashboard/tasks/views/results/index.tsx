@@ -4,6 +4,7 @@ import type { TableProps } from 'antd';
 import { set } from 'react-hook-form';
 import { apiService } from '~/utils/api';
 import dayjs from 'dayjs';
+import { NavLink } from 'react-router-dom';
 
 
 interface DataType {
@@ -24,7 +25,7 @@ const columns: TableProps<DataType>['columns'] = [
         title: 'Mã công việc',
         dataIndex: 'taskId',
         key: 'taskId',
-        render: (text) => <a>{text}</a>,
+        render: (text) => <NavLink to={''+text}>{text}</NavLink>,
     },
     {
         title: 'Công việc',
