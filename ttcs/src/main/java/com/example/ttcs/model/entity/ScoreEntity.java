@@ -1,5 +1,6 @@
 package com.example.ttcs.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 
 @Entity
@@ -14,10 +15,11 @@ public class ScoreEntity extends BaseEntity{
     private String month; // VD: 02/2025
 
     @Column(name = "score_month")
-    private String scoreMonth;
+    private Long scoreMonth;
 
-    @ManyToOne(cascade = {CascadeType.MERGE, CascadeType.PERSIST})
+    @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.MERGE, CascadeType.PERSIST})
     @JoinColumn(name = "user_id")
+    @JsonBackReference
     private UserEntity user;
 
     public Long getId() {
@@ -36,11 +38,11 @@ public class ScoreEntity extends BaseEntity{
         this.month = month;
     }
 
-    public String getScoreMonth() {
+    public Long getScoreMonth() {
         return scoreMonth;
     }
 
-    public void setScoreMonth(String scoreMonth) {
+    public void setScoreMonth(Long scoreMonth) {
         this.scoreMonth = scoreMonth;
     }
 

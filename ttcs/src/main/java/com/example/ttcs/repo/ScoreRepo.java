@@ -11,5 +11,6 @@ import java.util.List;
 public interface ScoreRepo extends JpaRepository<ScoreEntity, Long> {
 
     List<ScoreEntity> findAllByUser(UserEntity user);
+    Boolean existsByUserAndMonth(UserEntity user, String month);
 
 }

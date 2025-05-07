@@ -1,5 +1,6 @@
 package com.example.ttcs.service;
 
+import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.entity.CalculateScoreEntity;
 import com.example.ttcs.model.entity.ScoreEntity;
 import com.example.ttcs.model.entity.UserEntity;
@@ -12,10 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -29,6 +32,9 @@ public class CalculateScoreService {
 
     @Autowired
     private UserRepo userRepo;
+
+    @Autowired
+    private NotificationService notificationService;
 
     @Autowired
     private InfoCurrentUserService infoCurrentUserService;
@@ -59,7 +65,8 @@ public class CalculateScoreService {
 
 
     private void createScore(){
-        // lấy thời gian hiện tại
+
+        // lấy thời gian mùng 1 tháng hiện tại
         LocalDateTime endTime = LocalDate.now()
                 .withDayOfMonth(1).atStartOfDay();
         // lấy thời gian mùng 1 tháng trước
@@ -67,14 +74,46 @@ public class CalculateScoreService {
                 .withDayOfMonth(1)            // chuyển về mùng 1 tháng hiện tại
                 .minusMonths(1)               // trừ 1 tháng
                 .atStartOfDay();              // đặt thời gian về 00:00
-        List<CalculateScoreEntity> calculateScoreEntities = calculateScoreRepo.findAllByCreatedAtBetween(startTime, endTime);
 
-        Long score = 0L;
-        for(CalculateScoreEntity calculateScoreEntity: calculateScoreEntities){
-            score += (calculateScoreEntity.getPlusScore() + calculateScoreEntity.getMinusScore());
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM");
+        // lấy hết user ra để tính điểm hàng tháng
+        List<UserEntity> userEntities = userRepo.findAll();
+        for(UserEntity user: userEntities){
+            if(!user.getRoles().contains("Admin") && !user.getRoles().contains("Manager") && user.getIsDelete() != 1){
+                List<CalculateScoreEntity> calculateScoreEntities = calculateScoreRepo.findAllByUserAndCreatedAtBetween(user, startTime, endTime);
+
+                Long score = 0L;
+                for(CalculateScoreEntity calculateScoreEntity: calculateScoreEntities){
+                    score += (calculateScoreEntity.getPlusScore() + calculateScoreEntity.getMinusScore());
+                }
+
+                ScoreEntity scoreEntity = new ScoreEntity();
+                String month = LocalDate.now().withDayOfMonth(1).minusMonths(1).format(formatter);
+                scoreEntity.setMonth(month);
+                scoreEntity.setScoreMonth(score);
+                scoreEntity.setUser(user);
+
+                Boolean exists = scoreRepo.existsByUserAndMonth(user, month);
+                if (!exists){
+                    scoreRepo.save(scoreEntity);
+
+                    // thông báo realtime
+                    NotificationDTO notificationDTO = new NotificationDTO();
+                    notificationDTO.setRecipientId(user.getId());
+                    notificationDTO.setTitle("Tính điểm tháng " + month);
+                    notificationDTO.setContent("Tháng " + month + " bạn tích lũy được " + score + " điểm");
+                    notificationDTO.setInfoNotification(scoreEntity);
+                    notificationService.sendNotification(notificationDTO);
+                }
+            }
         }
-        ScoreEntity scoreEntity = new ScoreEntity();
-//        scoreEntity.setMonth(LocalDate.now().withDayOfMonth(1).minusMonths(1));
+
+    }
+
+
+    @Scheduled(cron = "0 0 1 1 * ?") // 1h sáng ngày 1 hàng tháng
+    public void calculateScore(){
+        createScore();
     }
 
 
