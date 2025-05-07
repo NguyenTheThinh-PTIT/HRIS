@@ -23,8 +23,9 @@ export const connectSocket = (token: string) => {
 
       stompClient?.subscribe('/user/queue/messages', (msg) => {
         const payload = JSON.parse(msg.body);
-        console.log("new chat", payload);
         store.dispatch(addMessage(payload));
+        console.log(payload)
+        // onMessageCallback(payload);
       });
     },
     onStompError: (frame) => {
@@ -48,11 +49,23 @@ export const sendMessage = (msg: {
   receiver: string;
   taskId: string;
   content: string;
-  type: 'text' | 'image' | 'file';
+  type: string;
 }) => {
   if (stompClient && stompClient.connected) {
     stompClient.publish({ destination: '/app/chat.send', body: JSON.stringify(msg) });
   } else {
     console.warn('WebSocket not connected!');
   }
+};
+
+export const subscribeToMessages = (callback: (msg: any) => void) => {
+  if (!stompClient || !stompClient.connected) {
+    console.error("🚨 WebSocket chưa kết nối, vui lòng đảm bảo đã kết nối trước khi subscribe");
+    return;
+  }
+
+  stompClient.subscribe('/user/queue/messages', (msg) => {
+    const payload = JSON.parse(msg.body);
+    callback(payload);
+  });
 };

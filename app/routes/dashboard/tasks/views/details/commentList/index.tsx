@@ -1,107 +1,150 @@
-import React, { useState } from "react";
-import {
-    Avatar,
-    Button,
-    Input,
-    List,
-    Pagination,
-    Space,
-    Typography,
-    Upload,
-} from "antd";
-import {
-    UserOutlined,
-    FilePdfOutlined,
-    CloseOutlined,
-    UploadOutlined,
-} from "@ant-design/icons";
+import React, { useEffect, useState } from "react";
+import { Avatar, Button, Input, List, message, Pagination, Space, Typography, Upload } from "antd";
+import { UserOutlined, FilePdfOutlined, CloseOutlined, UploadOutlined } from "@ant-design/icons";
+import { connectSocket, sendMessage, subscribeToMessages } from "~/services/socketService";
+import { getAuthToken } from "~/utils/auth";
+import { useSelector } from "react-redux";
+import { selectChat } from "~/store/chatSlice";
 
 const { Text, Paragraph } = Typography;
 
 interface CommentItem {
-    id: number;
-    name: string;
-    email: string;
+    id?: number;
+    receiver: string;
+    sender: string;
+    taskId: number;
+    type: string;
     content: string;
     file?: string;
     date: string;
     color: string;
 }
 
-const sampleData: CommentItem[] = new Array(6).fill(null).map((_, idx) => ({
-    id: idx,
-    name: "Nguyễn Thế Thịnh",
-    email: "ThinhNT@gmail.com",
-    content:
-        "By Deleting this account, you won't be able to access the system. Deleting this account, you won't be able to access the system. Deleting this account, you won't be able to access the system. Deleting this account, you won't be able to access the system. Deleting this account, you won't be able to access the system.",
-    file: "DinhKemFileKetQua.pdf",
-    date: "22/10/2022 12:00:00",
-    color: idx % 2 === 0 ? "#1890ff" : "#fa8c16", // blue / orange
-}));
+interface CommentSectionProps {
+    task: any;
+}
 
-const CommentSection: React.FC = () => {
-    const [comments] = useState<CommentItem[]>(sampleData);
+
+const CommentSection: React.FC<CommentSectionProps> = ({ task }) => {
+    const newComments = useSelector(selectChat);
+    const [comments, setComments] = useState<CommentItem[]>([]);
     const [currentPage, setCurrentPage] = useState<number>(1);
     const pageSize = 3;
+    const [messageText, setMessageText] = useState<string>("");
+    const [file, setFile] = useState<File | null>(null);
 
+    const sendTextMessage = () => {
+        if (!messageText.trim()) return;
+    
+        const message = {
+          sender: task.assignor.username,
+          receiver: task.assignee.username,
+          taskId: task.id,
+          content: messageText,
+          type: "text",
+        };
+    
+        setComments((prevComments) => [
+            ...prevComments,
+            {
+                id: prevComments.length,
+                ...message,
+                date: new Date().toLocaleString(),
+                color: prevComments.length % 2 === 0 ? "#1890ff" : "#fa8c16",
+            },
+        ]);
+    
+        // Gửi qua WebSocket
+        sendMessage(message);
+        setMessageText("");
+      };
+    
+      const sendFileMessage = async () => {
+        if (!file) return;
+    
+        const formData = new FormData();
+        formData.append("file", file);
+    
+        const metadata = { sender: task.assignor.email, receiver: task.assignee.email, taskId: task.id };
+        formData.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+    
+        const response = await fetch("http://localhost:8080/file/upload", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${getAuthToken()}` },
+          body: formData,
+        });
+    
+        if (response.ok) {
+          const data = await response.json();
+          const message = {
+            ...metadata,
+            content: data.url,
+            type: file.type.startsWith("image/") ? "image" : "file",
+          };
+    
+          setComments((prevComments) => [
+            ...prevComments,
+            { ...message, date: new Date().toLocaleString(), color: "#fa8c16" },
+          ]);
+    
+          window.stompClient?.publish({ destination: "/app/chat.send", body: JSON.stringify(message) });
+          setFile(null);
+        } else {
+          message.error("Gửi file thất bại.");
+        }
+      };
+
+    useEffect(() => {
+        const loadChatHistory = async () => {
+            try {
+                const response = await fetch(`http://localhost:8080/chat/history?sender=${task.assignor.username}&receiver=${task.assignee.username}&taskId=${task.id}`, {
+                    headers: { "Authorization": `Bearer ` + getAuthToken() }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    setComments(data.reverse().map((data: any, idx: any) => ({
+                        ...data,
+                        id: idx,
+                        color: idx % 2 === 0 ? "#1890ff" : "#fa8c16",
+                        date: new Date().toLocaleString(),
+                    })));
+                } else {
+                    message.error("Không thể tải lịch sử tin nhắn.");
+                }
+            } catch (error) {
+                console.error("Lỗi khi tải lịch sử tin nhắn:", error);
+                message.error("Lỗi khi tải lịch sử tin nhắn.");
+            }
+        };
+
+        loadChatHistory();
+    }, [task]);
+
+    useEffect(() => {
+        setComments((prevComments) => [
+            ...prevComments,
+            {
+                id: prevComments.length,
+                ...newComments[0],
+                date: new Date().toLocaleString(),
+                color: prevComments.length % 2 === 0 ? "#1890ff" : "#fa8c16",
+            },
+        ]);
+    }, [newComments]);
+
+    
     const renderItem = (item: CommentItem) => (
-        <div
-            key={item.id}
-            style={{
-                borderLeft: `4px solid ${item.color}`,
-                backgroundColor: "#fff",
-                padding: 16,
-                marginBottom: 12,
-                borderRadius: 4,
-                boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-            }}
-        >
-            <Space
-                align="start"
-                style={{ justifyContent: "space-between", width: "100%" }}
-            >
-                <Space>
-                    <Avatar
-                        icon={<UserOutlined />}
-                        style={{ backgroundColor: item.color }}
-                    />
-                    <div>
-                        <Text strong>{item.name}</Text>{" "}
-                        <Text type="secondary">({item.email})</Text>
-                    </div>
-                </Space>
-                <Text type="secondary">{item.date}</Text>
-            </Space>
-
-            <Paragraph
-                style={{ marginTop: 8 }}
-                ellipsis={{ rows: 3, expandable: true, symbol: "xem thêm" }}
-            >
-                {item.content}
-            </Paragraph>
-
-            {item.file && (
-                <div
-                    style={{
-                        backgroundColor: item.color === "#fa8c16" ? "#fff7e6" : "#e6f7ff",
-                        border: `1px solid ${item.color === "#fa8c16" ? "#ffd591" : "#91d5ff"
-                            }`,
-                        borderRadius: 4,
-                        padding: "6px 12px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        maxWidth: 280,
-                        marginTop: 8,
-                    }}
-                >
-                    <Space>
-                        <FilePdfOutlined />
-                        <Text>{item.file}</Text>
-                    </Space>
-                    <Button icon={<CloseOutlined />} type="text" size="small" danger />
+        <div key={item.id} style={{ padding: 12, marginBottom: 8, backgroundColor: "#fff", borderLeft: `4px solid ${item.color}`, borderRadius: 4 }}>
+            <Space align="start">
+                <Avatar icon={<UserOutlined />} style={{ backgroundColor: item.color }} />
+                <div>
+                    <Text strong>{item.sender}</Text>
+                    <Text type="secondary"> (to: {item.receiver})</Text>
                 </div>
-            )}
+            </Space>
+            <Text type="secondary" style={{ float: "right" }}>{item.date}</Text>
+            <Paragraph style={{ marginTop: 8 }}>{item.content}</Paragraph>
         </div>
     );
 
@@ -109,25 +152,13 @@ const CommentSection: React.FC = () => {
         <div style={{ fontSize: '14px', backgroundColor: 'white', borderRadius: '8px', padding: '10px 15px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }}>
             <h3>Ý kiến</h3>
 
-            <List
-                dataSource={comments.slice(
-                    (currentPage - 1) * pageSize,
-                    currentPage * pageSize
-                )}
-                renderItem={renderItem}
-                pagination={false}
-            />
+            <List dataSource={comments.slice((currentPage - 1) * pageSize, currentPage * pageSize)} renderItem={renderItem} pagination={false} />
 
             <div style={{ textAlign: "center", margin: "16px 0" }}>
-                <Pagination
-                    current={currentPage}
-                    onChange={(page) => setCurrentPage(page)}
-                    total={comments.length}
-                    pageSize={pageSize}
-                />
+            <Pagination current={currentPage} onChange={setCurrentPage} total={comments.length} pageSize={pageSize} style={{ marginTop: 16 }} />
             </div>
 
-            <Input.TextArea placeholder="Nhập ý kiến" rows={3} />
+            <Input.TextArea value={messageText} onChange={(e) => setMessageText(e.target.value)} placeholder="Nhập ý kiến" rows={3} />
             <div
                 style={{
                     display: "flex",
@@ -138,7 +169,7 @@ const CommentSection: React.FC = () => {
                 <Upload>
                     <Button icon={<UploadOutlined />}>Tải tệp</Button>
                 </Upload>
-                <Button type="primary">Gửi ý kiến</Button>
+                <Button onClick={sendTextMessage} type="primary">Gửi ý kiến</Button>
             </div>
         </div>
     );

@@ -16,15 +16,23 @@ const { Paragraph } = Typography;
 
 export default function TaskDetails() {
     const [taskId, setTaskId] = useState<string | null>(null);
-    const [task, setTask] = useState<TaskData | null>(null);
+    const [task, setTask] = useState<any | null>({});
     const [loading, setLoading] = useState<boolean>(true);
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [isAssignee, setIsAssignee] = useState<boolean>(false);
     const [isAssigner, setIsAssigner] = useState<boolean>(false);
-    
+
     const params = useParams();
     const navigate = useNavigate();
-    
+
+    useEffect(() => {
+        // Get current user
+        const user = getCurrentUser();
+        if (user) {
+            setCurrentUser(user);
+        }
+    }, [params.id]);
+
     useEffect(() => {
         // Get the taskId from the URL parameters
         const id = params.taskId;
@@ -32,28 +40,21 @@ export default function TaskDetails() {
             setTaskId(id);
             loadTaskData(id);
         }
-        
-        // Get current user
-        const user = getCurrentUser();
-        if (user) {
-            setCurrentUser(user);
-        }
-    }, [params.taskId]);
-    
+    }, [currentUser])
+
     const loadTaskData = async (id: string) => {
         try {
             setLoading(true);
             const response = await fetchTaskById(id);
-            
+            console.log(response)
             if (response) {
                 setTask(response);
-                
                 // Check if current user is assignee or assigner
                 if (currentUser) {
-                    if (response.assignedTo && response.assignedTo.id === currentUser.id) {
+                    if (response.assignee && response.assignee.id === currentUser.id) {
                         setIsAssignee(true);
                     }
-                    if (response.assignedBy && response.assignedBy.id === currentUser.id) {
+                    if (response.assignor && response.assignor.id === currentUser.id) {
                         setIsAssigner(true);
                     }
                 }
@@ -67,16 +68,16 @@ export default function TaskDetails() {
             setLoading(false);
         }
     };
-    
+
     const handleConfirmTask = async (status: 'accepted' | 'rejected') => {
         if (!taskId) return;
-        
+
         try {
             await confirmTask({
                 taskId: Number(taskId),
                 status
             });
-            
+
             message.success(`Đã ${status === 'accepted' ? 'chấp nhận' : 'từ chối'} công việc`);
             loadTaskData(taskId);
         } catch (error) {
@@ -84,16 +85,16 @@ export default function TaskDetails() {
             message.error(`Không thể ${status === 'accepted' ? 'chấp nhận' : 'từ chối'} công việc`);
         }
     };
-    
+
     const handleCompleteTask = async (status: 'completed' | 'not_completed') => {
         if (!taskId) return;
-        
+
         try {
             await confirmTaskCompletion({
                 taskId: Number(taskId),
                 status
             });
-            
+
             message.success(`Đã đánh dấu công việc ${status === 'completed' ? 'hoàn thành' : 'chưa hoàn thành'}`);
             loadTaskData(taskId);
         } catch (error) {
@@ -101,10 +102,10 @@ export default function TaskDetails() {
             message.error(`Không thể đánh dấu công việc ${status === 'completed' ? 'hoàn thành' : 'chưa hoàn thành'}`);
         }
     };
-    
+
     const getStatusTag = () => {
         if (!task || !task.status) return <Tag color="default">Không xác định</Tag>;
-        
+
         switch (task.status.toLowerCase()) {
             case 'pending':
                 return <Tag color="orange">Chờ xác nhận</Tag>;
@@ -120,21 +121,22 @@ export default function TaskDetails() {
                 return <Tag color="default">{task.status}</Tag>;
         }
     };
-    
+
     const renderActionButtons = () => {
         if (!task || !task.status) return null;
-        
+
         if (isAssignee && task.status === 'pending') {
+
             return (
                 <Space>
-                    <Button 
-                        danger 
+                    <Button
+                        danger
                         onClick={() => handleConfirmTask('rejected')}
                     >
                         Từ chối
                     </Button>
-                    <Button 
-                        type="primary" 
+                    <Button
+                        type="primary"
                         onClick={() => handleConfirmTask('accepted')}
                     >
                         Chấp nhận
@@ -142,26 +144,26 @@ export default function TaskDetails() {
                 </Space>
             );
         }
-        
+
         if (isAssigner && task.status === 'accepted') {
             return (
                 <Space>
-                    <Button 
-                        danger 
+                    <Button
+                        danger
                         onClick={() => handleCompleteTask('not_completed')}
                     >
                         Chưa hoàn thành
                     </Button>
-                    <Button 
-                        type="primary" 
+                    <Button
+                        type="primary"
                         onClick={() => handleCompleteTask('completed')}
                     >
-                        Đánh dấu hoàn thành
+                        Hoàn thành
                     </Button>
                 </Space>
             );
         }
-        
+
         return null;
     };
 
@@ -197,12 +199,12 @@ export default function TaskDetails() {
                     <Col span={8}>
                         <div style={{ fontSize: '14px', backgroundColor: 'white', borderRadius: '8px', padding: '10px 15px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }}>
                             <Flex justify="space-between" align="center">
-                                <h2 style={{fontSize: '16px', fontWeight: 'bold'}}>Thông tin công việc</h2>
+                                <h2 style={{ fontSize: '16px', fontWeight: 'bold' }}>Thông tin công việc</h2>
                                 {getStatusTag()}
                             </Flex>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Mã công việc:</p>
+                                    <p style={{ fontWeight: '600' }}>Mã công việc:</p>
                                 </Col>
                                 <Col span={14}>
                                     <p>{task.id || 'Chưa có mã'}</p>
@@ -210,7 +212,7 @@ export default function TaskDetails() {
                             </Row>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Công việc:</p>
+                                    <p style={{ fontWeight: '600' }}>Công việc:</p>
                                 </Col>
                                 <Col span={14}>
                                     <p>{task.taskName}</p>
@@ -218,7 +220,7 @@ export default function TaskDetails() {
                             </Row>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Nội dung công việc:</p>
+                                    <p style={{ fontWeight: '600' }}>Nội dung công việc:</p>
                                 </Col>
                                 <Col span={14}>
                                     <Paragraph ellipsis={{ rows: 3, expandable: true, symbol: 'Xem thêm' }}>
@@ -228,7 +230,7 @@ export default function TaskDetails() {
                             </Row>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Ngày bắt đầu dự kiến:</p>
+                                    <p style={{ fontWeight: '600' }}>Ngày bắt đầu dự kiến:</p>
                                 </Col>
                                 <Col span={14}>
                                     <p>{task.startDate ? dayjs(task.startDate).format('DD/MM/YYYY') : 'Chưa cập nhật'}</p>
@@ -236,7 +238,7 @@ export default function TaskDetails() {
                             </Row>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Ngày kết thúc dự kiến:</p>
+                                    <p style={{ fontWeight: '600' }}>Ngày kết thúc dự kiến:</p>
                                 </Col>
                                 <Col span={14}>
                                     <p>{task.endDate ? dayjs(task.endDate).format('DD/MM/YYYY') : 'Chưa cập nhật'}</p>
@@ -244,24 +246,24 @@ export default function TaskDetails() {
                             </Row>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Người giao việc:</p>
+                                    <p style={{ fontWeight: '600' }}>Người giao việc:</p>
                                 </Col>
                                 <Col span={14}>
-                                    <p>{task.assignedBy?.fullName || 'Không xác định'}</p>
+                                    <p>{task.assignedBy || 'Không xác định'}</p>
                                 </Col>
                             </Row>
                             <Row gutter={[8, 8]}>
                                 <Col span={10}>
-                                    <p style={{fontWeight: '600'}}>Người thực hiện:</p>
+                                    <p style={{ fontWeight: '600' }}>Người thực hiện:</p>
                                 </Col>
                                 <Col span={14}>
-                                    <p>{task.assignedTo?.fullName || 'Không xác định'}</p>
+                                    <p>{task.assignedTo || 'Không xác định'}</p>
                                 </Col>
                             </Row>
                             {task.documentLink && (
                                 <Row gutter={[8, 8]}>
                                     <Col span={10}>
-                                        <p style={{fontWeight: '600'}}>Tài liệu:</p>
+                                        <p style={{ fontWeight: '600' }}>Tài liệu:</p>
                                     </Col>
                                     <Col span={14}>
                                         <a href={task.documentLink} target="_blank" rel="noopener noreferrer">
@@ -274,7 +276,7 @@ export default function TaskDetails() {
                     </Col>
 
                     <Col span={16}>
-                        <CommentSection taskId={task.id?.toString()} />
+                        <CommentSection task={task}/>
                     </Col>
                 </Row>
             )}
