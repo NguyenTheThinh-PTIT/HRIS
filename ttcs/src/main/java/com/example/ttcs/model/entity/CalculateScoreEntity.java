@@ -20,7 +20,7 @@ public class CalculateScoreEntity extends BaseEntity{
     @Column(name = "reason")
     private String reason;
 
-    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(name = "user_id")
     @JsonBackReference
     private UserEntity user;

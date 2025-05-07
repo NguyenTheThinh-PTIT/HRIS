@@ -117,15 +117,20 @@ public class CalculateScoreService {
     }
 
 
-//    public ResponseEntity<?> displayHistoryCalculateScoreOfMonth(){
-//        try{
-//
-//
-//        }catch (Exception e){
-//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-//                    .body(e.getMessage());
-//        }
-//    }
+        public ResponseEntity<?> displayHistoryCalculateScoreOfMonth(LocalDate startTime, LocalDate endTime){
+            try{
+
+                // lấy người dùng hiện tại
+                UserEntity user = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+                List<CalculateScoreEntity> calculateScoreEntities = calculateScoreRepo.findAllByUserAndCreatedAtBetween(user, startTime.atStartOfDay(), endTime.atStartOfDay());
+                return ResponseEntity.ok(calculateScoreEntities);
+
+
+            }catch (Exception e){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(e.getMessage());
+            }
+        }
 
 
 //    public ResponseEntity<?> displayRankOfMonth(){

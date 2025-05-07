@@ -3,10 +3,9 @@ package com.example.ttcs.controller;
 import com.example.ttcs.service.CalculateScoreService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/score")
@@ -16,8 +15,14 @@ public class ScoreController {
     private CalculateScoreService calculateScoreService;
 
     @GetMapping("/display/score_of_month")
-    private ResponseEntity<?> displayAllScoreOfCurrentUser(){
+    public ResponseEntity<?> displayAllScoreOfCurrentUser(){
         return calculateScoreService.displayAllScoreOfCurrentUser();
+    }
+
+    @GetMapping("display/history_calculate_score/{startTime}/{endTime}")
+    public ResponseEntity<?> displayHistory(@PathVariable LocalDate startTime,
+                                            @PathVariable LocalDate endTime){
+        return calculateScoreService.displayHistoryCalculateScoreOfMonth(startTime, endTime);
     }
 
     @PostMapping("/calculate")
