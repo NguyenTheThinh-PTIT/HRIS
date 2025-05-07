@@ -11,6 +11,7 @@ import java.util.List;
 public class UserResponse {
 
     private Long id;
+    private String username;
     private String fullName;
     private String email;
     private String studentCode = "";
@@ -31,6 +32,14 @@ public class UserResponse {
     private Long isDelete; // enum(0, 1);
     private List<String> roles;
     private List<UserTeamEntity> userTeamEntities;
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
     public List<String> getRoles() {
         return roles;

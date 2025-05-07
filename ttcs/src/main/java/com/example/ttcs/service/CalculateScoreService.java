@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -56,8 +58,23 @@ public class CalculateScoreService {
     }
 
 
-    public void createScore(){
+    private void createScore(){
+        // lấy thời gian hiện tại
+        LocalDateTime endTime = LocalDate.now()
+                .withDayOfMonth(1).atStartOfDay();
+        // lấy thời gian mùng 1 tháng trước
+        LocalDateTime startTime = LocalDate.now()
+                .withDayOfMonth(1)            // chuyển về mùng 1 tháng hiện tại
+                .minusMonths(1)               // trừ 1 tháng
+                .atStartOfDay();              // đặt thời gian về 00:00
+        List<CalculateScoreEntity> calculateScoreEntities = calculateScoreRepo.findAllByCreatedAtBetween(startTime, endTime);
 
+        Long score = 0L;
+        for(CalculateScoreEntity calculateScoreEntity: calculateScoreEntities){
+            score += (calculateScoreEntity.getPlusScore() + calculateScoreEntity.getMinusScore());
+        }
+        ScoreEntity scoreEntity = new ScoreEntity();
+//        scoreEntity.setMonth(LocalDate.now().withDayOfMonth(1).minusMonths(1));
     }
 
 
