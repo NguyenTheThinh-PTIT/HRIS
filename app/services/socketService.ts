@@ -47,7 +47,7 @@ export const disconnectSocket = () => {
 export const sendMessage = (msg: {
   sender: string;
   receiver: string;
-  taskId: string;
+  taskId: number;
   content: string;
   type: string;
 }) => {

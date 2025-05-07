@@ -22,6 +22,7 @@ interface ChatMessage {
   sender: string;
   taskId: number;
   type: string;
+  createdAt: string;
 }
 
 const chatSlice = createSlice({
@@ -32,7 +33,7 @@ const chatSlice = createSlice({
       return action.payload;
     },
     addMessage: (state, action: PayloadAction<ChatMessage>) => {
-      state.push(action.payload);
+      state.unshift(action.payload);
     },
     clearChat: () => [],
   },
