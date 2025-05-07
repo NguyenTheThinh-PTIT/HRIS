@@ -21,6 +21,24 @@ public class TaskResponse {
     private Long teamId;
     private String assignedBy;
     private String assignedTo;
+    private UserResponse assignor;
+    private UserResponse assignee;
+
+    public UserResponse getAssignor() {
+        return assignor;
+    }
+
+    public void setAssignor(UserResponse assignor) {
+        this.assignor = assignor;
+    }
+
+    public UserResponse getAssignee() {
+        return assignee;
+    }
+
+    public void setAssignee(UserResponse assignee) {
+        this.assignee = assignee;
+    }
 
     public Long getId() {
         return id;

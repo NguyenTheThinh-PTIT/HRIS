@@ -56,4 +56,31 @@ public class CalculateScoreService {
     }
 
 
+    public void createScore(){
+
+    }
+
+
+//    public ResponseEntity<?> displayHistoryCalculateScoreOfMonth(){
+//        try{
+//
+//
+//        }catch (Exception e){
+//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+//                    .body(e.getMessage());
+//        }
+//    }
+
+
+//    public ResponseEntity<?> displayRankOfMonth(){
+//        try{
+//
+//
+//        }catch (Exception e){
+//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+//                    .body(e.getMessage());
+//        }
+//    }
+
+
 }

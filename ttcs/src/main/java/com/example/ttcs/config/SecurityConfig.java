@@ -81,6 +81,7 @@ public class SecurityConfig{
                         .requestMatchers(GET, "/notification/display").permitAll()
                                 .requestMatchers(POST, "/file/upload").permitAll()
                                 .requestMatchers(GET, "/chat/history").permitAll()
+                        .requestMatchers(GET, "/score/display/score_of_month").permitAll()
 
                         .anyRequest().authenticated()
                 )

@@ -5,6 +5,7 @@ import com.example.ttcs.model.DTO.NotificationDTO;
 import com.example.ttcs.model.Request.TaskCreateRequest;
 import com.example.ttcs.model.Request.TaskDisplayRequest;
 import com.example.ttcs.model.Response.TaskResponse;
+import com.example.ttcs.model.Response.UserResponse;
 import com.example.ttcs.model.entity.CalculateScoreEntity;
 import com.example.ttcs.model.entity.TaskEntity;
 import com.example.ttcs.model.entity.UserEntity;
@@ -444,6 +445,8 @@ public class TaskService {
             taskResponse.setAssignedBy(taskEntity.getAssignedBy().getFullName());
             taskResponse.setAssignedTo(taskEntity.getAssignedTo().getFullName());
             taskResponse.setTeamId(taskEntity.getTeam().getId());
+            taskResponse.setAssignor(modelMapper.map(taskEntity.getAssignedBy(), UserResponse.class));
+            taskResponse.setAssignee(modelMapper.map(taskEntity.getAssignedTo(), UserResponse.class));
 
             return ResponseEntity.ok(taskResponse);
 
