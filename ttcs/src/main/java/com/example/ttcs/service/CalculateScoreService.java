@@ -90,7 +90,7 @@ public class CalculateScoreService {
 
                 Long score = 0L;
                 for(CalculateScoreEntity calculateScoreEntity: calculateScoreEntities){
-                    score += (calculateScoreEntity.getPlusScore() + calculateScoreEntity.getMinusScore());
+                    score += (calculateScoreEntity.getPlusScore() - calculateScoreEntity.getMinusScore());
                 }
 
                 ScoreEntity scoreEntity = new ScoreEntity();
@@ -155,6 +155,5 @@ public class CalculateScoreService {
                     .body(e.getMessage());
         }
     }
-
 
 }
