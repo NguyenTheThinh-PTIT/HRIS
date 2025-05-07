@@ -39,7 +39,7 @@ const authSlice = createSlice({
       };
       state.token = token;
       state.isAuthenticated = true;
-      connectSocket(token);
+      // connectSocket(token);
     },
     clearCredentials: (state) => {
       state.user = null;

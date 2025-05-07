@@ -13,7 +13,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '~/store/authSlice';
 import { apiService } from "~/utils/api";
 import { setNotifications } from "~/store/notificationSlice";
-import { connectSocket } from "~/services/socketService";
+// import { connectSocket } from "~/services/socketService";
 
 const { Text, Link } = Typography;
 
