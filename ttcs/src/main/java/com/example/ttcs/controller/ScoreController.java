@@ -19,10 +19,15 @@ public class ScoreController {
         return calculateScoreService.displayAllScoreOfCurrentUser();
     }
 
-    @GetMapping("display/history_calculate_score/{startTime}/{endTime}")
+    @GetMapping("/display/history_calculate_score/{startTime}/{endTime}")
     public ResponseEntity<?> displayHistory(@PathVariable LocalDate startTime,
                                             @PathVariable LocalDate endTime){
         return calculateScoreService.displayHistoryCalculateScoreOfMonth(startTime, endTime);
+    }
+
+    @GetMapping("/display/rank_of_last_month")
+    public ResponseEntity<?> displayRank(){
+        return calculateScoreService.displayRankOfMonth();
     }
 
     @PostMapping("/calculate")

@@ -17,7 +17,7 @@ public class ScoreEntity extends BaseEntity{
     @Column(name = "score_month")
     private Long scoreMonth;
 
-    @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.MERGE, CascadeType.PERSIST})
+    @ManyToOne(fetch = FetchType.EAGER, cascade = {CascadeType.MERGE, CascadeType.PERSIST})
     @JoinColumn(name = "user_id")
     @JsonBackReference
     private UserEntity user;

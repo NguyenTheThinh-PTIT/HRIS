@@ -84,6 +84,7 @@ public class SecurityConfig{
                         .requestMatchers(GET, "/score/display/score_of_month").permitAll()
 //                        .requestMatchers(POST, "/score/calculate").permitAll()
                         .requestMatchers(GET, "score/display/history_calculate_score/{startTime}/{endTime}").permitAll()
+                         .requestMatchers(GET, "/score//display/rank_of_last_month").permitAll()
 
                         .anyRequest().authenticated()
                 )

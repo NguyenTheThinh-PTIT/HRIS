@@ -1,6 +1,7 @@
 package com.example.ttcs.service;
 
 import com.example.ttcs.model.DTO.NotificationDTO;
+import com.example.ttcs.model.Response.ScoreResponse;
 import com.example.ttcs.model.entity.CalculateScoreEntity;
 import com.example.ttcs.model.entity.ScoreEntity;
 import com.example.ttcs.model.entity.UserEntity;
@@ -9,6 +10,7 @@ import com.example.ttcs.repo.ScoreRepo;
 import com.example.ttcs.repo.UserRepo;
 import com.example.ttcs.service.securityService.InfoCurrentUserService;
 import org.checkerframework.checker.units.qual.A;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -38,6 +41,9 @@ public class CalculateScoreService {
 
     @Autowired
     private InfoCurrentUserService infoCurrentUserService;
+
+    @Autowired
+    private ModelMapper modelMapper;
 
     public void saveCalculateScore(Long plusScore,
                                    Long minusScore,
@@ -117,31 +123,38 @@ public class CalculateScoreService {
     }
 
 
-        public ResponseEntity<?> displayHistoryCalculateScoreOfMonth(LocalDate startTime, LocalDate endTime){
-            try{
+    public ResponseEntity<?> displayHistoryCalculateScoreOfMonth(LocalDate startTime, LocalDate endTime){
+        try{
+            // lấy người dùng hiện tại
+            UserEntity user = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
+            List<CalculateScoreEntity> calculateScoreEntities = calculateScoreRepo.findAllByUserAndCreatedAtBetween(user, startTime.atStartOfDay(), endTime.atStartOfDay());
+            return ResponseEntity.ok(calculateScoreEntities);
 
-                // lấy người dùng hiện tại
-                UserEntity user = userRepo.findByUsername(infoCurrentUserService.getCurrentUsername());
-                List<CalculateScoreEntity> calculateScoreEntities = calculateScoreRepo.findAllByUserAndCreatedAtBetween(user, startTime.atStartOfDay(), endTime.atStartOfDay());
-                return ResponseEntity.ok(calculateScoreEntities);
-
-
-            }catch (Exception e){
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body(e.getMessage());
-            }
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
         }
+    }
 
 
-//    public ResponseEntity<?> displayRankOfMonth(){
-//        try{
-//
-//
-//        }catch (Exception e){
-//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-//                    .body(e.getMessage());
-//        }
-//    }
+    public ResponseEntity<?> displayRankOfMonth(){
+        try{
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM");
+            String today = LocalDate.now().minusMonths(1).format(formatter);
+            List<ScoreEntity> scoreEntities = scoreRepo.findAllByMonthOrderByScoreMonthDesc(today);
+            List<ScoreResponse> scoreResponses = new ArrayList<>();
+            for(ScoreEntity scoreEntity: scoreEntities){
+                ScoreResponse scoreResponse = modelMapper.map(scoreEntity, ScoreResponse.class);
+                scoreResponses.add(scoreResponse);
+            }
+
+            return ResponseEntity.ok(scoreResponses);
+
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getMessage());
+        }
+    }
 
 
 }
