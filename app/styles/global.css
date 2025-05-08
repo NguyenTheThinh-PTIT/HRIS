@@ -84,3 +84,12 @@ body {
 .ant-pagination-item-active a {
   color: #1890ff;
 }
+
+/* Đặt trong file CSS của bạn */
+.clickable-row {
+  cursor: pointer;
+}
+
+.upload-button {
+  max-width: 100px !important;
+}

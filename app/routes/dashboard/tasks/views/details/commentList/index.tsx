@@ -219,6 +219,7 @@ const CommentSection: React.FC<CommentSectionProps> = ({ task }) => {
                     onRemove={() => setFile(null)}
                     maxCount={1}
                     disabled={task.status === 'pending'}
+                    className="upload-button"
                 >
                     <Button icon={<UploadOutlined />}>Tải tệp</Button>
                 </Upload>
