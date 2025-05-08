@@ -8,7 +8,8 @@ import {
   AppstoreOutlined,
   GlobalOutlined,
   MenuFoldOutlined,
-  MenuUnfoldOutlined
+  MenuUnfoldOutlined,
+  LockOutlined
 } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -19,6 +20,7 @@ import userService from '~/services/userService';
 import ptitLogo from '~/assets/Watermark-TYP.png';
 import '~/styles/sidebar.css';
 import NotificationBell from './notifications/NotificationBell';
+import UpdatePassword from './UpdatePassword';
 
 const { Header: AntHeader } = Layout;
 
@@ -42,6 +44,7 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [userDetail, setUserDetail] = useState<UserDetailInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
   
   // Sử dụng Redux selector để lấy thông tin người dùng hiện tại
   const currentUser = useSelector(selectCurrentUser);
@@ -110,6 +113,11 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
   };
 
+  // Xử lý mở modal đổi mật khẩu
+  const handleShowPasswordModal = () => {
+    setPasswordModalVisible(true);
+  };
+
   // Menu dropdown cho user sử dụng cú pháp mới của Ant Design v5
   const items: MenuProps['items'] = [
     {
@@ -117,6 +125,12 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       label: userDetail ? userDetail.fullName : (currentUser ? currentUser.fullName : 'Người dùng'),
       icon: <UserOutlined />,
       onClick: handleNavigateToProfile
+    },
+    {
+      key: 'change_password',
+      label: 'Đổi mật khẩu',
+      icon: <LockOutlined />,
+      onClick: handleShowPasswordModal
     },
     {
       key: 'office365',
@@ -232,6 +246,12 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </Dropdown>
         </Space>
       </div>
+
+      {/* Modal đổi mật khẩu */}
+      <UpdatePassword 
+        visible={passwordModalVisible}
+        onClose={() => setPasswordModalVisible(false)}
+      />
     </AntHeader>
   );
 };
