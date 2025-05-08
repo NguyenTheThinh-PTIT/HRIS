@@ -15,17 +15,8 @@ import {
 import TeamModalForm, { type ModalData } from "~/components/TeamModalForm";
 import type { TableProps } from 'antd';
 import { useLocation } from "react-router-dom";
-import { 
-  fetchTeams, 
-  updateTeam, 
-  createTeam, 
-  fetchTeamById, 
-  addMemberToTeam,
-  updateMemberRole,
-  removeMemberFromTeam,
-  fetchTeamMembers
-} from "~/services/teamService";
-import { fetchUsers } from "~/services/userService";
+import teamService from '~/services/teamService';
+import userService from '~/services/userService';
 import dayjs from "dayjs";
 
 interface TeamData {
@@ -47,6 +38,7 @@ interface TeamMember {
     fullName: string;
     email: string;
     numberPhone: string;
+    isDelete: number;
   }
 }
 
@@ -180,6 +172,15 @@ export default function TeamsManage() {
             key: 'phone',
         },
         {
+            title: 'Trạng thái',
+            key: 'status',
+            render: (_, record) => (
+                <Tag color={record.user?.isDelete === 1 ? 'red' : 'green'}>
+                    {record.user?.isDelete === 1 ? 'Không hoạt động' : 'Hoạt động'}
+                </Tag>
+            ),
+        },
+        {
             title: 'Vai trò',
             dataIndex: 'role',
             key: 'role',
@@ -237,8 +238,7 @@ export default function TeamsManage() {
     const loadTeams = async () => {
         try {
             setLoading(true);
-            const response = await fetchTeams();
-            
+            const response = await teamService.getAllTeams();
             // Chuyển đổi dữ liệu API thành định dạng bảng
             if (Array.isArray(response)) {
                 const formattedData = response.map(team => ({
@@ -265,10 +265,10 @@ export default function TeamsManage() {
     const loadUsers = async () => {
         try {
             setUsersLoading(true);
-            const response = await fetchUsers();
-            
-            if (Array.isArray(response)) {
-                const options = response.map((user: any) => ({
+            const response = await userService.getAllUsers();
+            const data = response.data || response;
+            if (Array.isArray(data)) {
+                const options = data.map((user: any) => ({
                     label: `${user.fullName} (${user.email})`,
                     value: user.id
                 }));
@@ -286,8 +286,7 @@ export default function TeamsManage() {
     const loadTeamMembers = async (teamId: string) => {
         try {
             setTeamMembersLoading(true);
-            const response = await fetchTeamMembers(teamId);
-            
+            const response = await teamService.getTeamMembers(Number(teamId));
             if (Array.isArray(response)) {
                 setTeamMembers(response);
             } else {
@@ -365,24 +364,15 @@ export default function TeamsManage() {
     const handleDeleteTeam = async (teamId: string, teamName: string) => {
         try {
             setLoading(true);
-            
-            // Chuẩn bị dữ liệu để cập nhật trạng thái
             const teamData = {
                 id: Number(teamId),
                 name: teamName,
                 description: '',
                 status: 'Delete'
             };
-            
-            // Gọi API cập nhật trạng thái team thành "đã xóa"
-            await updateTeam(teamData);
-            
+            await teamService.updateTeam(teamData);
             message.success('Xóa đội nhóm thành công');
-            
-            // Tải lại dữ liệu sau khi xóa
             loadTeams();
-            
-            // Nếu đang ở tab thành viên của team bị xóa, quay lại tab teams
             if (selectedTeam === teamId) {
                 setSelectedTeam(null);
                 setActiveTab('teams');
@@ -398,18 +388,13 @@ export default function TeamsManage() {
     // Xử lý khi xóa thành viên khỏi team
     const handleRemoveMember = async (member: TeamMember) => {
         if (!selectedTeam) return;
-        
         try {
             setTeamMembersLoading(true);
-            
-            await removeMemberFromTeam({
+            await teamService.kickMember({
                 userId: member.userId,
                 teamId: member.teamId
             });
-            
             message.success('Đã xóa thành viên khỏi đội nhóm');
-            
-            // Tải lại danh sách thành viên
             loadTeamMembers(selectedTeam);
         } catch (error) {
             console.error('Không thể xóa thành viên:', error);
@@ -422,21 +407,16 @@ export default function TeamsManage() {
     // Xử lý cập nhật vai trò thành viên
     const handleUpdateRole = async () => {
         if (!selectedMember || !selectedTeam) return;
-        
         try {
             const values = await roleUpdateForm.validateFields();
             setTeamMembersLoading(true);
-            
-            await updateMemberRole({
+            await teamService.updateRole({
                 userId: selectedMember.userId,
                 teamId: Number(selectedTeam),
                 roleUpdate: values.roleUpdate
             });
-            
             message.success('Cập nhật vai trò thành công');
             closeRoleUpdateModal();
-            
-            // Tải lại danh sách thành viên
             loadTeamMembers(selectedTeam);
         } catch (error) {
             console.error('Không thể cập nhật vai trò:', error);
@@ -449,11 +429,10 @@ export default function TeamsManage() {
     // Xử lý submit form từ modal tạo/cập nhật team
     const handleTeamSubmit = async (data: ModalData) => {
         setModalLoading(true);
-        
         try {
             if (isEdit && data.key) {
                 // Cập nhật team hiện có
-                await updateTeam({
+                await teamService.updateTeam({
                     id: Number(data.key),
                     name: data.name || '',
                     description: data.description || '',
@@ -462,13 +441,12 @@ export default function TeamsManage() {
                 message.success('Cập nhật đội nhóm thành công');
             } else {
                 // Tạo team mới
-                await createTeam({
+                await teamService.createTeam({
                     name: data.name || '',
                     description: data.description || ''
                 });
                 message.success('Tạo đội nhóm thành công');
             }
-            
             // Tải lại danh sách teams
             loadTeams();
             setModalLoading(false);
@@ -492,23 +470,18 @@ export default function TeamsManage() {
             message.error('Vui lòng chọn đội nhóm trước');
             return;
         }
-        
         try {
             const values = await memberForm.validateFields();
             setTeamMembersLoading(true);
-            
-            await addMemberToTeam({
+            await teamService.addMember({
                 userId: values.userId,
                 teamId: Number(selectedTeam),
                 jobDetail: values.jobDetail,
                 startDate: values.startDate?.format('YYYY-MM-DD') || dayjs().format('YYYY-MM-DD'),
                 role: values.role
             });
-            
             message.success('Thêm thành viên vào đội nhóm thành công');
             setMemberDrawerVisible(false);
-            
-            // Tải lại danh sách thành viên
             loadTeamMembers(selectedTeam);
         } catch (error) {
             console.error('Không thể thêm thành viên:', error);
@@ -519,135 +492,96 @@ export default function TeamsManage() {
     };
 
     return (
-        <>
-            <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '20px' }}>
-                <div style={{ marginBottom: '16px' }}>
-                    <h1 style={{ fontSize: '18px', fontWeight: 'bold', margin: '0' }}>Quản lý đội nhóm</h1>
-                </div>
-
-                <Tabs 
-                    activeKey={activeTab} 
-                    onChange={(key) => setActiveTab(key as TabKey)}
-                    items={[
-                        {
-                            key: 'teams',
-                            label: 'Danh sách đội nhóm',
-                            children: (
-                                <>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                                        <Space>
-                                            <Button 
-                                                type="primary" 
-                                                onClick={showCreateModal} 
-                                                icon={<PlusOutlined />} 
-                                                style={{ marginRight: '8px' }}
-                                            >
-                                                Thêm đội nhóm
-                                            </Button>
-                                            <Button 
-                                                type="default" 
-                                                icon={<FileExcelOutlined />} 
-                                                style={{ marginRight: '8px' }}
-                                            >
-                                                Xuất Excel
-                                            </Button>
-                                            <Button 
-                                                type="default" 
-                                                icon={<FilterOutlined />} 
-                                                style={{ marginRight: '8px' }}
-                                            >
-                                                Lọc
-                                            </Button>
-                                        </Space>
-
-                                        <Input.Search
-                                            placeholder="Tìm kiếm đội nhóm"
-                                            allowClear
-                                            enterButton={<SearchOutlined />}
-                                            size="large"
-                                            style={{ width: 300 }}
-                                            onSearch={(value) => {
-                                                if (!value.trim()) {
-                                                    setFilteredTeams([]);
-                                                    return;
-                                                }
-                                                
-                                                const filtered = teams.filter((item) =>
-                                                    item.name.toLowerCase().includes(value.toLowerCase()) ||
-                                                    item.description.toLowerCase().includes(value.toLowerCase())
-                                                );
-                                                setFilteredTeams(filtered);
-                                            }}
-                                        />
-                                    </div>
-                                    <Table 
-                                        columns={teamColumns} 
-                                        dataSource={filteredTeams.length > 0 ? filteredTeams : teams} 
-                                        loading={loading}
-                                        rowKey="key"
-                                        pagination={{
-                                            defaultPageSize: 10,
-                                            showSizeChanger: true,
-                                            pageSizeOptions: ['10', '20', '50'],
-                                            showTotal: (total) => `Tổng số: ${total} đội nhóm`,
+        <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '20px', maxWidth: 1200, margin: '0 auto' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: 700, marginBottom: 24 }}>Quản lý đội nhóm</h1>
+            <Tabs 
+                activeKey={activeTab} 
+                onChange={(key) => setActiveTab(key as TabKey)}
+                items={[
+                    {
+                        key: 'teams',
+                        label: 'Danh sách đội nhóm',
+                        children: (
+                            <>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+                                    <Button type="primary" icon={<PlusOutlined />} onClick={showCreateModal}>Thêm đội nhóm</Button>
+                                    <Input.Search
+                                        placeholder="Tìm kiếm đội nhóm"
+                                        allowClear
+                                        enterButton={<SearchOutlined />}
+                                        style={{ width: 300 }}
+                                        onSearch={(value) => {
+                                            if (!value.trim()) {
+                                                setFilteredTeams([]);
+                                                return;
+                                            }
+                                            const filtered = teams.filter((item) =>
+                                                item.name.toLowerCase().includes(value.toLowerCase()) ||
+                                                item.description.toLowerCase().includes(value.toLowerCase())
+                                            );
+                                            setFilteredTeams(filtered);
                                         }}
                                     />
-                                </>
-                            ),
-                        },
-                        {
-                            key: 'members',
-                            label: 'Thành viên đội nhóm',
-                            disabled: !selectedTeam,
-                            children: (
-                                <>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                                        <div>
-                                            {selectedTeam && (
-                                                <h3>
-                                                    Đội nhóm: {teams.find(t => t.key === selectedTeam)?.name}
-                                                    <Button 
-                                                        type="link" 
-                                                        onClick={() => {
-                                                            setSelectedTeam(null);
-                                                            setActiveTab('teams');
-                                                        }}
-                                                    >
-                                                        (Quay lại danh sách)
-                                                    </Button>
-                                                </h3>
-                                            )}
-                                        </div>
-                                        <Space>
-                                            <Button 
-                                                type="primary" 
-                                                icon={<UserAddOutlined />} 
-                                                onClick={showAddMemberDrawer}
-                                            >
-                                                Thêm thành viên
-                                            </Button>
-                                        </Space>
+                                </div>
+                                <Table
+                                    columns={teamColumns}
+                                    dataSource={filteredTeams.length > 0 ? filteredTeams : teams}
+                                    loading={loading}
+                                    rowKey="key"
+                                    pagination={{
+                                        defaultPageSize: 10,
+                                        showSizeChanger: true,
+                                        pageSizeOptions: ['10', '20', '50'],
+                                        showTotal: (total) => `Tổng số: ${total} đội nhóm`,
+                                    }}
+                                    bordered
+                                    style={{ borderRadius: 8 }}
+                                />
+                            </>
+                        ),
+                    },
+                    {
+                        key: 'members',
+                        label: 'Thành viên đội nhóm',
+                        disabled: !selectedTeam,
+                        children: (
+                            <>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+                                    <div>
+                                        {selectedTeam && (
+                                            <h3>
+                                                Đội nhóm: {teams.find(t => t.key === selectedTeam)?.name}
+                                                <Button type="link" onClick={() => { setSelectedTeam(null); setActiveTab('teams'); }}>
+                                                    (Quay lại danh sách)
+                                                </Button>
+                                            </h3>
+                                        )}
                                     </div>
-                                    <Table 
-                                        columns={memberColumns} 
-                                        dataSource={teamMembers} 
-                                        loading={teamMembersLoading}
-                                        rowKey="id"
-                                        pagination={{
-                                            defaultPageSize: 10,
-                                            showSizeChanger: true,
-                                            pageSizeOptions: ['10', '20', '50'],
-                                            showTotal: (total) => `Tổng số: ${total} thành viên`,
-                                        }}
-                                    />
-                                </>
-                            ),
-                        },
-                    ]}
-                />
-            </div>
+                                    <Button type="primary" icon={<UserAddOutlined />} onClick={showAddMemberDrawer}>
+                                        Thêm thành viên
+                                    </Button>
+                                </div>
+                                <Table
+                                    columns={memberColumns}
+                                    dataSource={teamMembers}
+                                    loading={teamMembersLoading}
+                                    rowKey="id"
+                                    pagination={{
+                                        defaultPageSize: 10,
+                                        showSizeChanger: true,
+                                        pageSizeOptions: ['10', '20', '50'],
+                                        showTotal: (total) => `Tổng số: ${total} thành viên`,
+                                    }}
+                                    bordered
+                                    style={{ borderRadius: 8 }}
+                                />
+                            </>
+                        ),
+                    },
+                ]}
+            />
 
-            {/* Modal create/edit team */}
+            {/* Modal tạo/cập nhật team */}
             {openModal && (
                 <TeamModalForm
                     open={openModal}
@@ -659,7 +593,7 @@ export default function TeamsManage() {
                 />
             )}
 
-            {/* Drawer add member */}
+            {/* Drawer thêm thành viên */}
             <Drawer
                 title="Thêm thành viên vào đội nhóm"
                 placement="right"
@@ -668,51 +602,22 @@ export default function TeamsManage() {
                 width={500}
                 footer={
                     <div style={{ textAlign: 'right' }}>
-                        <Button 
-                            onClick={() => setMemberDrawerVisible(false)} 
-                            style={{ marginRight: 8 }}
-                        >
-                            Hủy
-                        </Button>
-                        <Button 
-                            type="primary" 
-                            onClick={handleAddMember}
-                            loading={teamMembersLoading}
-                        >
-                            Thêm
-                        </Button>
+                        <Button onClick={() => setMemberDrawerVisible(false)} style={{ marginRight: 8 }}>Hủy</Button>
+                        <Button type="primary" onClick={handleAddMember} loading={teamMembersLoading}>Thêm</Button>
                     </div>
                 }
             >
-                <Form
-                    form={memberForm}
-                    layout="vertical"
-                    initialValues={{
-                        role: 'Member',
-                        startDate: dayjs(),
-                    }}
-                >
-                    <Form.Item
-                        name="userId"
-                        label="Chọn người dùng"
-                        rules={[{ required: true, message: 'Vui lòng chọn người dùng' }]}
-                    >
+                <Form form={memberForm} layout="vertical" initialValues={{ role: 'Member', startDate: dayjs() }}>
+                    <Form.Item name="userId" label="Chọn người dùng" rules={[{ required: true, message: 'Vui lòng chọn người dùng' }]}> 
                         <Select
                             placeholder="Chọn người dùng để thêm vào đội nhóm"
                             options={userOptions}
                             loading={usersLoading}
                             showSearch
-                            filterOption={(input, option) =>
-                                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-                            }
+                            filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                         />
                     </Form.Item>
-                    
-                    <Form.Item
-                        name="role"
-                        label="Vai trò"
-                        rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
-                    >
+                    <Form.Item name="role" label="Vai trò" rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}> 
                         <Select
                             options={[
                                 { label: 'Trưởng nhóm', value: 'Leader' },
@@ -721,30 +626,16 @@ export default function TeamsManage() {
                             ]}
                         />
                     </Form.Item>
-                    
-                    <Form.Item
-                        name="jobDetail"
-                        label="Chi tiết công việc"
-                    >
-                        <Input.TextArea
-                            placeholder="Mô tả công việc của thành viên này"
-                            rows={3}
-                        />
+                    <Form.Item name="jobDetail" label="Chi tiết công việc">
+                        <Input.TextArea placeholder="Mô tả công việc của thành viên này" rows={3} />
                     </Form.Item>
-                    
-                    <Form.Item
-                        name="startDate"
-                        label="Ngày bắt đầu"
-                    >
-                        <DatePicker
-                            format="DD/MM/YYYY"
-                            style={{ width: '100%' }}
-                        />
+                    <Form.Item name="startDate" label="Ngày bắt đầu">
+                        <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
                     </Form.Item>
                 </Form>
             </Drawer>
 
-            {/* Modal update role */}
+            {/* Modal cập nhật vai trò */}
             <Modal
                 title="Cập nhật vai trò thành viên"
                 open={roleUpdateModalVisible}
@@ -753,22 +644,10 @@ export default function TeamsManage() {
                 confirmLoading={teamMembersLoading}
             >
                 {selectedMember && (
-                    <Form
-                        form={roleUpdateForm}
-                        layout="vertical"
-                    >
-                        <p>
-                            <strong>Thành viên:</strong> {selectedMember.user?.fullName}
-                        </p>
-                        <p>
-                            <strong>Email:</strong> {selectedMember.user?.email}
-                        </p>
-                        
-                        <Form.Item
-                            name="roleUpdate"
-                            label="Vai trò mới"
-                            rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
-                        >
+                    <Form form={roleUpdateForm} layout="vertical">
+                        <p><strong>Thành viên:</strong> {selectedMember.user?.fullName}</p>
+                        <p><strong>Email:</strong> {selectedMember.user?.email}</p>
+                        <Form.Item name="roleUpdate" label="Vai trò mới" rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}> 
                             <Select
                                 options={[
                                     { label: 'Trưởng nhóm', value: 'Leader' },
@@ -780,6 +659,6 @@ export default function TeamsManage() {
                     </Form>
                 )}
             </Modal>
-        </>
+        </div>
     );
 }

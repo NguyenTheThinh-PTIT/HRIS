@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Tag, Modal, message, Card, Tooltip, Empty, Spin } from 'antd';
-import { PlusOutlined, EditOutlined, TeamOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Tag, Modal, message, Card, Tooltip, Empty, Spin, Avatar, Form, Select, Input, DatePicker, Popconfirm } from 'antd';
+import { PlusOutlined, EditOutlined, TeamOutlined, UserAddOutlined, CrownOutlined, UserDeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import teamService from '../../services/teamService';
-import type { Team } from '../../services/teamService';
+import userService from '../../services/userService';
+import type { Team, TeamMember } from '../../services/teamService';
 import TeamForm from './TeamForm';
 import { useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
 
 const TeamList: React.FC = () => {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -13,6 +15,19 @@ const TeamList: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const navigate = useNavigate();
+
+  // State cho modal thành viên
+  const [membersModalVisible, setMembersModalVisible] = useState(false);
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [selectedTeamName, setSelectedTeamName] = useState<string>('');
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  
+  // State cho modal thêm thành viên
+  const [addMemberModalVisible, setAddMemberModalVisible] = useState(false);
+  const [availableUsers, setAvailableUsers] = useState<any[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [addMemberForm] = Form.useForm();
 
   const fetchTeams = async () => {
     try {
@@ -30,6 +45,55 @@ const TeamList: React.FC = () => {
     fetchTeams();
   }, []);
 
+  const fetchTeamMembers = async (teamId: number) => {
+    if (!teamId) return;
+    
+    try {
+      setMembersLoading(true);
+      // Tìm tên team từ danh sách teams
+      const team = teams.find(t => t.id === teamId);
+      if (team) {
+        setSelectedTeamName(team.name);
+      }
+      
+      // Gọi API để lấy danh sách thành viên
+      const response = await teamService.getTeamMembers(teamId);
+      if (Array.isArray(response)) {
+        setTeamMembers(response);
+      } else {
+        message.error('Định dạng dữ liệu API không hợp lệ');
+        setTeamMembers([]);
+      }
+    } catch (error) {
+      console.error("Không thể tải dữ liệu thành viên:", error);
+      message.error('Không thể tải dữ liệu thành viên đội nhóm');
+      setTeamMembers([]);
+    } finally {
+      setMembersLoading(false);
+    }
+  };
+
+  // Lấy danh sách người dùng khả dụng (người chưa tham gia nhóm)
+  const fetchAvailableUsers = async () => {
+    try {
+      setLoadingUsers(true);
+      const allUsers = await userService.getAllUsers();
+      
+      // Lọc ra những người dùng chưa tham gia nhóm hiện tại
+      const currentMemberIds = teamMembers.map(member => member.user?.id);
+      const availableUsers = Array.isArray(allUsers) 
+        ? allUsers.filter(user => !currentMemberIds.includes(user.id))
+        : [];
+        
+      setAvailableUsers(availableUsers);
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      message.error('Không thể tải danh sách người dùng');
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
   const handleCreate = () => {
     setEditingTeam(null);
     setIsModalVisible(true);
@@ -40,13 +104,74 @@ const TeamList: React.FC = () => {
     setIsModalVisible(true);
   };
 
+  // Mở modal hiển thị thành viên
   const handleViewMembers = (teamId: number) => {
-    navigate(`/teams/${teamId}/members`);
+    setSelectedTeamId(teamId);
+    setMembersModalVisible(true);
+    fetchTeamMembers(teamId);
+  };
+
+  // Mở modal thêm thành viên
+  const handleShowAddMemberModal = () => {
+    if (!selectedTeamId) return;
+    
+    addMemberForm.resetFields();
+    setAddMemberModalVisible(true);
+    fetchAvailableUsers();
+  };
+
+  // Xử lý thêm thành viên mới
+  const handleAddMember = async (values: any) => {
+    if (!selectedTeamId) return;
+
+    try {
+      const addMemberData = {
+        userId: values.userId,
+        teamId: selectedTeamId,
+        jobDetail: values.jobDetail || 'Chưa có mô tả',
+        startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+        role: values.role || 'Member'
+      };
+
+      await teamService.addMember(addMemberData);
+      message.success('Thêm thành viên thành công');
+      setAddMemberModalVisible(false);
+      fetchTeamMembers(selectedTeamId); // Làm mới danh sách thành viên
+    } catch (error) {
+      console.error('Failed to add member:', error);
+      message.error('Không thể thêm thành viên');
+    }
+  };
+
+  // Xử lý xóa thành viên
+  const handleKickMember = async (record: TeamMember) => {
+    if (!selectedTeamId || !record.user?.id) return;
+
+    try {
+      setMembersLoading(true);
+      await teamService.kickMember({
+        userId: record.user.id,
+        teamId: selectedTeamId
+      });
+      message.success('Đã xóa thành viên khỏi nhóm');
+      fetchTeamMembers(selectedTeamId); // Làm mới danh sách thành viên
+    } catch (error) {
+      console.error('Failed to kick member:', error);
+      message.error('Không thể xóa thành viên');
+    } finally {
+      setMembersLoading(false);
+    }
   };
 
   const handleModalClose = () => {
     setIsModalVisible(false);
     setEditingTeam(null);
+  };
+
+  const handleMembersModalClose = () => {
+    setMembersModalVisible(false);
+    setTeamMembers([]);
+    setSelectedTeamId(null);
   };
 
   const handleFormSubmit = async (values: any) => {
@@ -69,6 +194,7 @@ const TeamList: React.FC = () => {
     }
   };
 
+  // Cột cho bảng chính hiển thị danh sách teams
   const columns: ColumnsType<Team> = [
     {
       title: 'Name',
@@ -124,6 +250,88 @@ const TeamList: React.FC = () => {
     },
   ];
 
+  // Cột cho bảng thành viên trong modal
+  const memberColumns: ColumnsType<TeamMember> = [
+    {
+      title: 'Name',
+      dataIndex: ['user', 'fullName'],
+      key: 'name',
+      render: (text, record) => (
+        <Space>
+          <Avatar 
+            src={record.user?.avatarUrl} 
+            size="small"
+            style={{ marginRight: 8 }}
+          >
+            {text?.charAt(0)}
+          </Avatar>
+          {text}
+          {record.roleTeam === 'Leader' && (
+            <CrownOutlined style={{ color: '#faad14' }} />
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: 'Email',
+      dataIndex: ['user', 'email'],
+      key: 'email',
+    },
+    {
+      title: 'Role',
+      dataIndex: 'roleTeam',
+      key: 'roleTeam',
+      render: (role: string) => (
+        <Tag color={role === 'Leader' ? 'blue' : role === 'Member' ? 'green' : 'orange'}>
+          {role}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Job Detail',
+      dataIndex: 'jobDetail',
+      key: 'jobDetail',
+      ellipsis: true,
+    },
+    {
+      title: 'Start Date',
+      dataIndex: 'startDate',
+      key: 'startDate',
+      render: (date: string) => dayjs(date).format('DD/MM/YYYY'),
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => (
+        <Tag color={status === 'Active' ? 'green' : 'red'}>
+          {status === 'Active' ? 'Hoạt động' : 'Không hoạt động'}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Action',
+      key: 'action',
+      render: (_, record) => (
+        <Popconfirm
+          title="Xóa thành viên"
+          description="Bạn có chắc chắn muốn xóa thành viên này khỏi nhóm?"
+          onConfirm={() => handleKickMember(record)}
+          okText="Xóa"
+          cancelText="Hủy"
+        >
+          <Button
+            danger
+            type="text"
+            icon={<UserDeleteOutlined />}
+          >
+            Xóa
+          </Button>
+        </Popconfirm>
+      ),
+    },
+  ];
+
   return (
     <div className="p-6" style={{ background: '#f5f7fa', minHeight: '100vh' }}>
       <Card
@@ -161,6 +369,8 @@ const TeamList: React.FC = () => {
             size="middle"
           />
         </Spin>
+        
+        {/* Modal cho form tạo/sửa team */}
         <Modal
           title={editingTeam ? 'Edit Team' : 'Create Team'}
           open={isModalVisible}
@@ -176,9 +386,118 @@ const TeamList: React.FC = () => {
             onCancel={handleModalClose}
           />
         </Modal>
+        
+        {/* Modal hiển thị danh sách thành viên */}
+        <Modal
+          title={`Team Members: ${selectedTeamName}`}
+          open={membersModalVisible}
+          onCancel={handleMembersModalClose}
+          width={800}
+          footer={[
+            <Button key="back" onClick={handleMembersModalClose}>
+              Close
+            </Button>,
+            <Button 
+              key="addMember" 
+              type="primary" 
+              icon={<UserAddOutlined />}
+              onClick={handleShowAddMemberModal}
+            >
+              Add Member
+            </Button>
+          ]}
+        >
+          <Spin spinning={membersLoading} tip="Loading members...">
+            {teamMembers.length > 0 ? (
+              <Table
+                columns={memberColumns}
+                dataSource={teamMembers}
+                rowKey="id"
+                pagination={{ pageSize: 5 }}
+                style={{ marginTop: 16 }}
+              />
+            ) : (
+              <Empty 
+                description="No team members found" 
+                image={Empty.PRESENTED_IMAGE_SIMPLE} 
+                style={{ margin: '32px 0' }}
+              />
+            )}
+          </Spin>
+        </Modal>
+        
+        {/* Modal thêm thành viên */}
+        <Modal
+          title="Thêm thành viên"
+          open={addMemberModalVisible}
+          onCancel={() => setAddMemberModalVisible(false)}
+          footer={null}
+        >
+          <Spin spinning={loadingUsers}>
+            <Form
+              form={addMemberForm}
+              layout="vertical"
+              onFinish={handleAddMember}
+            >
+              <Form.Item
+                name="userId"
+                label="Chọn người dùng"
+                rules={[{ required: true, message: 'Vui lòng chọn người dùng' }]}
+              >
+                <Select 
+                  placeholder="Chọn người dùng"
+                  optionFilterProp="children"
+                  showSearch
+                >
+                  {availableUsers.map(user => (
+                    <Select.Option key={user.id} value={user.id}>
+                      {user.fullName} ({user.email})
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Form.Item>
+              
+              <Form.Item
+                name="role"
+                label="Vai trò"
+                initialValue="Member"
+              >
+                <Select>
+                  <Select.Option value="Leader">Trưởng nhóm</Select.Option>
+                  <Select.Option value="Member">Thành viên</Select.Option>
+                  <Select.Option value="Intern">Thực tập sinh</Select.Option>
+                </Select>
+              </Form.Item>
+              
+              <Form.Item
+                name="jobDetail"
+                label="Mô tả công việc"
+              >
+                <Input.TextArea placeholder="Mô tả vai trò của thành viên" rows={3} />
+              </Form.Item>
+              
+              <Form.Item
+                name="startDate"
+                label="Ngày bắt đầu"
+                initialValue={dayjs()}
+              >
+                <DatePicker format="YYYY-MM-DD" style={{ width: '100%' }} />
+              </Form.Item>
+              
+              <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+                <Button type="default" style={{ marginRight: 8 }} onClick={() => setAddMemberModalVisible(false)}>
+                  Hủy
+                </Button>
+                <Button type="primary" htmlType="submit">
+                  Thêm thành viên
+                </Button>
+              </Form.Item>
+            </Form>
+          </Spin>
+        </Modal>
       </Card>
     </div>
   );
 };
 
-export default TeamList; 
+export default TeamList;
