@@ -8,7 +8,7 @@ import { ArrowLeftOutlined, SaveOutlined, UploadOutlined, LoadingOutlined } from
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
 import { selectIsAuthenticated } from '~/store/authSlice';
-import { fetchCurrentUserInfo, updateCurrentUserInfo } from '~/services/userService';
+import userService from '~/services/userService';
 import { getAuthToken } from '~/utils/auth';
 import type { RcFile, UploadFile, UploadProps } from 'antd/es/upload/interface';
 
@@ -68,7 +68,7 @@ export default function UserProfile() {
     const loadUserInfo = async () => {
       try {
         setLoading(true);
-        const data = await fetchCurrentUserInfo();
+        const data = await userService.getCurrentUser();
         console.log('API response:', data);
         setUserInfo(data);
         
@@ -136,24 +136,19 @@ export default function UserProfile() {
       
       console.log('Formatted values to send:', formattedValues);
       
-      // Tạo FormData mới
-      const formData = new FormData();
-      
-      // Thêm file nếu có
+      // Gọi API để cập nhật thông tin
       if (imageFile) {
-        formData.append('file', imageFile);
+        await userService.updateCurrentUser(formattedValues, imageFile);
+      } else {
+        await userService.updateCurrentUser(formattedValues);
       }
       
-      // Gọi API để cập nhật thông tin
-      const updatedUserData = await updateCurrentUserInfo(formattedValues, formData);
-      console.log('Response from API:', updatedUserData);
-      
       // Cập nhật state với dữ liệu mới
-      setUserInfo(updatedUserData);
+      setUserInfo(formattedValues as CurrentUserInfo);
       
       // Cập nhật URL ảnh từ API response
-      if (updatedUserData?.avatarUrl) {
-        setImageUrl(updatedUserData.avatarUrl);
+      if (formattedValues.avatarUrl) {
+        setImageUrl(formattedValues.avatarUrl);
       }
       
       setImageFile(null);

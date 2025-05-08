@@ -20,6 +20,9 @@ api.interceptors.request.use(
     const token = getAuthToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('[API] Sending Authorization:', config.headers.Authorization);
+    } else {
+      console.warn('[API] No token found in getAuthToken()!');
     }
     
     // Chỉ thêm Content-Type nếu không phải là FormData

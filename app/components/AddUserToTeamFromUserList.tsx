@@ -3,7 +3,7 @@ import { Modal, Form, Select, DatePicker, Input, Button, message, Spin, Table } 
 import { TeamOutlined, UserOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { apiService } from '~/utils/api';
-import { fetchTeams } from '~/services/teamService';
+import teamService from '~/services/teamService';
 
 // Interface cho props của component
 interface AddUserToTeamFromUserListProps {
@@ -91,12 +91,12 @@ const AddUserToTeamFromUserList: React.FC<AddUserToTeamFromUserListProps> = ({
   const loadTeams = async () => {
     try {
       setLoading(true);
-      const response = await fetchTeams();
+      const response = await teamService.getAllTeams();
       
       if (Array.isArray(response)) {
         // Lọc chỉ những team đang hoạt động
         const activeTeams = response
-          .filter(team => team.isActive || team.status === 'active')
+          .filter(team => team.status === 'Active')
           .map(team => ({
             value: team.id.toString(),
             label: team.name

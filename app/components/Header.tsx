@@ -15,7 +15,7 @@ import { useSelector } from 'react-redux';
 import type { MenuProps } from 'antd';
 import { logout } from '~/utils/auth';
 import { selectCurrentUser } from '~/store/authSlice';
-import { fetchCurrentUserInfo } from '~/services/userService';
+import userService from '~/services/userService';
 import ptitLogo from '~/assets/Watermark-TYP.png';
 import '~/styles/sidebar.css';
 import NotificationBell from './notifications/NotificationBell';
@@ -51,7 +51,7 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const loadUserDetail = async () => {
       try {
         setLoading(true);
-        const userInfo = await fetchCurrentUserInfo();
+        const userInfo = await userService.getCurrentUser();
         
         // Xử lý đường dẫn ảnh đại diện
         let avatarUrl = userInfo.avatarUrl;
