@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Input, Button, Space, Radio, Tag, Pagination, Dropdown, message, Modal, Form, Popconfirm } from 'antd';
-import { SearchOutlined, PlusOutlined, FilterOutlined, FileExcelOutlined, TeamOutlined, EllipsisOutlined, UserAddOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Table, Input, Button, Space, Radio, Tag, Card, message, Modal, Form, Popconfirm, Avatar, Typography, Spin, Empty } from 'antd';
+import { SearchOutlined, PlusOutlined, FilterOutlined, FileExcelOutlined, TeamOutlined, EllipsisOutlined, UserAddOutlined, EditOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons';
 import { fetchUsers, deleteUser } from '~/services/userService';
 import AddUserToTeamFromUserList from '~/components/AddUserToTeamFromUserList';
 import { Menu } from 'antd';
+import userService from '~/services/userService';
+
+const { Title } = Typography;
 
 interface UserData {
   key: string;
@@ -52,8 +55,6 @@ const UserList: React.FC = () => {
   const [searchText, setSearchText] = useState<string>('');
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
   const [isAddToTeamModalVisible, setIsAddToTeamModalVisible] = useState<boolean>(false);
   const [isAddMenuVisible, setIsAddMenuVisible] = useState<boolean>(false);
@@ -121,17 +122,6 @@ const UserList: React.FC = () => {
     return matchesSearch;
   });
 
-  // Tính toán dữ liệu hiển thị trên trang hiện tại
-  const paginatedUsers = filteredUsers.slice(
-    (currentPage - 1) * pageSize, 
-    currentPage * pageSize
-  );
-
-  // Hiển thị menu thêm mới
-  const showAddMenu = () => {
-    setIsAddMenuVisible(true);
-  };
-
   // Xử lý thêm người dùng mới
   const handleAddNewUser = () => {
     // Xử lý thêm người dùng mới, có thể hiển thị modal form đăng ký
@@ -163,124 +153,131 @@ const UserList: React.FC = () => {
   // Xử lý xóa người dùng
   const handleDeleteUser = async (userId: string) => {
     try {
-      setLoading(true);
-      // Gọi API xóa người dùng
-      await deleteUser(userId);
-      // Xóa người dùng khỏi state sau khi xóa thành công
-      setUsers(prevUsers => prevUsers.filter(user => user.key !== userId));
-      // Hiển thị thông báo thành công
-      message.success('Đã xóa người dùng thành công');
+      await deleteUser(parseInt(userId));
+      message.success('Xóa nhân sự thành công');
+      loadUsers();
     } catch (error) {
-      console.error('Không thể xóa người dùng:', error);
-      message.error('Không thể xóa người dùng. Vui lòng thử lại sau.');
-    } finally {
-      setLoading(false);
+      message.error('Không thể xóa nhân sự. Vui lòng thử lại sau.');
+    }
+  };
+
+  // Xử lý cập nhật vai trò người dùng
+  const handleUpdateRole = async (userId: number, roles: string[]) => {
+    try {
+      await userService.updateRole({
+        userId,
+        roles
+      });
+      message.success('Cập nhật vai trò thành công');
+      loadUsers();
+    } catch (error) {
+      message.error('Không thể cập nhật vai trò. Vui lòng thử lại sau.');
     }
   };
 
   // Định nghĩa cột cho table
   const columns = [
     {
+      title: 'Avatar',
+      dataIndex: 'avatarUrl',
+      key: 'avatar',
+      render: (avatarUrl: string) => (
+        <Avatar
+          src={avatarUrl}
+          icon={<UserOutlined />}
+          size={48}
+          style={{ border: '2px solid #e6e6e6', background: '#f5f5f5' }}
+        />
+      ),
+    },
+    {
       title: 'Mã nhân sự',
       dataIndex: 'id',
       key: 'id',
-      width: '10%',
-      render: (text: string) => <a style={{ color: '#1890ff' }}>{text}</a>,
+      render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
     {
       title: 'Họ và tên',
       dataIndex: 'name',
       key: 'name',
-      width: '15%',
-    },
-    {
-      title: 'Phòng ban',
-      dataIndex: 'department',
-      key: 'department',
-      width: '15%',
-    },
-    {
-      title: 'Chức vụ',
-      dataIndex: 'position',
-      key: 'position',
-      width: '10%',
-      render: (_: string, record: UserData) => {
-        if (record.roles?.includes('Admin')) {
-          return 'Quản trị viên';
-        } else if (record.roles?.some(role => role.toLowerCase().includes('leader'))) {
-          return 'Trưởng nhóm';
-        }
-        return record.position;
-      }
+      render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
     {
       title: 'Email',
       dataIndex: 'email',
       key: 'email',
-      width: '18%',
     },
     {
-      title: 'Số điện thoại',
-      dataIndex: 'phone',
-      key: 'phone',
-      width: '10%',
+      title: 'Phòng ban',
+      dataIndex: 'department',
+      key: 'department',
+    },
+    {
+      title: 'Vai trò',
+      dataIndex: 'roles',
+      key: 'roles',
+      render: (roles: string[]) => (
+        <Space>
+          {roles?.map((role) => (
+            <Tag 
+              color={role === 'Admin' ? 'red' : role === 'Manager' ? 'blue' : 'green'} 
+              key={role} 
+              style={{ borderRadius: 8, fontWeight: 500 }}
+            >
+              {role}
+            </Tag>
+          ))}
+        </Space>
+      ),
     },
     {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: '12%',
-      render: (text: string, record: UserData) => {
-        return (
-          <Tag color={record.isDelete === 1 ? 'red' : 'green'}>
-            {record.isDelete === 1 ? 'Không hoạt động' : 'Hoạt động'}
-          </Tag>
-        );
-      },
+      render: (status: string) => (
+        <Tag 
+          color={status === 'Độc thân' ? 'red' : 'green'} 
+          style={{ borderRadius: 8, fontWeight: 500 }}
+        >
+          {status}
+        </Tag>
+      ),
     },
     {
-      title: 'Hành động',
+      title: 'Thao tác',
       key: 'action',
-      width: '10%',
       render: (_: any, record: UserData) => (
-        <Dropdown
-          overlay={
-            <Menu>
-              <Menu.Item 
-                key="addToTeam" 
-                icon={<TeamOutlined />}
-                onClick={() => handleAddUserToTeam(record)}
-              >
-                Thêm vào đội nhóm
-              </Menu.Item>
-              <Menu.Item 
-                key="update" 
-                icon={<EditOutlined />}
-                onClick={() => message.info(`Sửa thông tin người dùng ${record.name}`)}
-              >
-                Cập nhật
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item 
-                key="delete" 
-                danger 
-                icon={<DeleteOutlined />}
-                onClick={() => Modal.confirm({
-                  title: 'Xác nhận xóa người dùng',
-                  content: `Bạn có chắc chắn muốn xóa người dùng ${record.name}?`,
-                  onOk: () => handleDeleteUser(record.key),
-                  okText: 'Xóa',
-                  cancelText: 'Hủy',
-                })}
-              >
-                Xóa
-              </Menu.Item>
-            </Menu>
-          }
-          trigger={['click']}
-        >
-          <Button type="link" icon={<EllipsisOutlined />} />
-        </Dropdown>
+        <Space size="middle">
+          <Button
+            type="primary"
+            icon={<EditOutlined />}
+            shape="circle"
+            title="Chỉnh sửa"
+            style={{ background: '#1677ff', border: 'none' }}
+          />
+          <Button
+            type="primary"
+            icon={<TeamOutlined />}
+            shape="circle"
+            title="Thêm vào đội nhóm"
+            style={{ background: '#52c41a', border: 'none' }}
+            onClick={() => handleAddUserToTeam(record)}
+          />
+          <Popconfirm
+            title="Bạn có chắc chắn muốn xóa nhân sự này?"
+            onConfirm={() => handleDeleteUser(record.id)}
+            okText="Đồng ý"
+            cancelText="Hủy"
+          >
+            <Button
+              type="primary"
+              danger
+              icon={<DeleteOutlined />}
+              shape="circle"
+              title="Xóa"
+            />
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -288,103 +285,91 @@ const UserList: React.FC = () => {
   // Menu thêm mới
   const addMenu = (
     <Menu>
-      <Menu.Item key="addUser" icon={<UserAddOutlined />} onClick={handleAddNewUser}>
-        Thêm người dùng mới
+      <Menu.Item key="1" icon={<UserAddOutlined />} onClick={handleAddNewUser}>
+        Thêm nhân sự mới
       </Menu.Item>
-      <Menu.Item key="addToTeam" icon={<TeamOutlined />} onClick={handleAddToTeamFromList}>
-        Thêm người dùng vào đội nhóm
+      <Menu.Item key="2" icon={<TeamOutlined />} onClick={handleAddToTeamFromList}>
+        Thêm vào đội nhóm
       </Menu.Item>
     </Menu>
   );
 
   return (
-    <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '20px' }}>
-      <div style={{ marginBottom: '16px' }}>
-        <h1 style={{ fontSize: '18px', fontWeight: 'bold', margin: '0' }}>Danh sách nhân sự</h1>
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-        <Input
-          placeholder="Nhập Mã nhân sự/ Email/ Họ và tên tìm kiếm"
-          prefix={<SearchOutlined />}
-          style={{ width: 320 }}
-          value={searchText}
-          onChange={e => setSearchText(e.target.value)}
-          allowClear
-        />
-
-        <Space>
-          <Button icon={<FilterOutlined />}>Thêm bộ lọc</Button>
-          <Button icon={<FileExcelOutlined />}>Xuất excel</Button>
-          <Dropdown overlay={addMenu} trigger={['click']}>
-            <Button type="primary" icon={<PlusOutlined />} onClick={showAddMenu}>
-              Thêm mới
-            </Button>
-          </Dropdown>
-        </Space>
-      </div>
-
-      <Radio.Group 
-        value={userType} 
-        onChange={e => setUserType(e.target.value)}
-        style={{ marginBottom: '16px' }}
+    <div className="p-6" style={{ background: '#f5f7fa', minHeight: '100vh' }}>
+      <Card
+        bordered={false}
+        style={{ borderRadius: 18, boxShadow: '0 4px 24px #00000010', maxWidth: 1200, margin: '0 auto' }}
+        bodyStyle={{ padding: 32 }}
       >
-        <Radio.Button value="all">Tất cả</Radio.Button>
-        <Radio.Button value="admin">Quản trị viên</Radio.Button>
-        <Radio.Button value="leader">Trưởng nhóm</Radio.Button>
-        <Radio.Button value="member">Thành viên</Radio.Button>
-      </Radio.Group>
-
-      <Table 
-        columns={columns} 
-        dataSource={paginatedUsers}
-        loading={loading}
-        pagination={false}
-        scroll={{ x: 1300 }}
-        rowClassName="custom-row"
-      />
-      
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        marginTop: '16px' 
-      }}>
-        <div>
-          Số lượng {filteredUsers.length} bản ghi
+        <div className="flex justify-between items-center mb-8">
+          <Title level={2} style={{ margin: 0 }}>Quản lý nhân sự</Title>
+          <Space>
+            <Button icon={<FilterOutlined />}>Thêm bộ lọc</Button>
+            <Button icon={<FileExcelOutlined />}>Xuất excel</Button>
+            <Dropdown overlay={addMenu} trigger={['click']}>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                shape="round"
+                size="large"
+                style={{ fontWeight: 600, background: 'linear-gradient(90deg, #1677ff 0%, #69c0ff 100%)', border: 'none' }}
+              >
+                Thêm mới
+              </Button>
+            </Dropdown>
+          </Space>
         </div>
-        <Pagination
-          current={currentPage}
-          onChange={setCurrentPage}
-          total={filteredUsers.length}
-          pageSize={pageSize}
-          onShowSizeChange={(current, size) => setPageSize(size)}
-          showSizeChanger
-          pageSizeOptions={['10', '20', '50']}
-          simple
-        />
-      </div>
 
-      {/* Modal thêm người dùng vào team */}
-      {isAddToTeamModalVisible && (
-        <AddUserToTeamFromUserList
-          visible={isAddToTeamModalVisible}
-          onClose={() => {
-            setIsAddToTeamModalVisible(false);
-            setSelectedUser(null);
-            setIsUserSelectionMode(false);
-          }}
-          onSuccess={handleAddToTeamSuccess}
-          userId={selectedUser?.key || ''}
-          userName={selectedUser?.name || ''}
-          showUserSelection={isUserSelectionMode}
-          users={isUserSelectionMode ? users : []}
-          onUserSelected={(user) => {
-            setSelectedUser(user);
-            setIsUserSelectionMode(false);
-          }}
-        />
-      )}
+        <div className="mb-6">
+          <Input
+            placeholder="Nhập Mã nhân sự/ Email/ Họ và tên tìm kiếm"
+            prefix={<SearchOutlined />}
+            style={{ width: 320 }}
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+            allowClear
+          />
+        </div>
+
+        <Radio.Group 
+          value={userType} 
+          onChange={e => setUserType(e.target.value)}
+          style={{ marginBottom: 16 }}
+        >
+          <Radio.Button value="all">Tất cả</Radio.Button>
+          <Radio.Button value="admin">Quản trị viên</Radio.Button>
+          <Radio.Button value="leader">Trưởng nhóm</Radio.Button>
+          <Radio.Button value="member">Thành viên</Radio.Button>
+        </Radio.Group>
+
+        <Spin spinning={loading} tip="Đang tải dữ liệu...">
+          <Table 
+            columns={columns} 
+            dataSource={filteredUsers}
+            rowKey="id"
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              showTotal: (total) => `Tổng số ${total} nhân sự`,
+            }}
+            locale={{
+              emptyText: <Empty description="Không tìm thấy nhân sự nào" imageStyle={{ height: 60 }} />,
+            }}
+            style={{ borderRadius: 12, overflow: 'hidden' }}
+            size="middle"
+          />
+        </Spin>
+
+        {isAddToTeamModalVisible && (
+          <AddUserToTeamFromUserList
+            visible={isAddToTeamModalVisible}
+            onClose={() => setIsAddToTeamModalVisible(false)}
+            onSuccess={handleAddToTeamSuccess}
+            userId={selectedUser?.id || ''}
+            userName={selectedUser?.name || ''}
+          />
+        )}
+      </Card>
     </div>
   );
 };

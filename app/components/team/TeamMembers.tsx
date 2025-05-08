@@ -1,0 +1,248 @@
+import React, { useEffect, useState } from 'react';
+import { Table, Button, Space, Tag, Modal, message, Select, DatePicker, Input } from 'antd';
+import { UserAddOutlined, UserDeleteOutlined, CrownOutlined } from '@ant-design/icons';
+import type { ColumnsType } from 'antd/es/table';
+import teamService from '../../services/teamService';
+import type { TeamMember } from '../../services/teamService';
+import userService from '../../services/userService';
+import type { User } from '../../services/userService';
+import dayjs from 'dayjs';
+
+interface TeamMembersProps {
+  teamId: number;
+}
+
+const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [isAddModalVisible, setIsAddModalVisible] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<number | null>(null);
+  const [jobDetail, setJobDetail] = useState('');
+  const [startDate, setStartDate] = useState<dayjs.Dayjs | null>(null);
+  const [role, setRole] = useState('Member');
+
+  const fetchMembers = async () => {
+    try {
+      setLoading(true);
+      const data = await teamService.getTeamById(teamId);
+      setMembers(data.userTeamEntities || []);
+    } catch (error) {
+      message.error('Failed to fetch team members');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const data = await userService.getAllUsers();
+      setUsers(data);
+    } catch (error) {
+      message.error('Failed to fetch users');
+    }
+  };
+
+  useEffect(() => {
+    fetchMembers();
+    fetchUsers();
+  }, [teamId]);
+
+  const handleAddMember = async () => {
+    if (!selectedUser || !jobDetail || !startDate) {
+      message.error('Please fill in all required fields');
+      return;
+    }
+
+    try {
+      await teamService.addMember({
+        userId: selectedUser,
+        teamId,
+        jobDetail,
+        startDate: startDate.format('YYYY-MM-DD'),
+        role,
+      });
+      message.success('Member added successfully');
+      setIsAddModalVisible(false);
+      fetchMembers();
+    } catch (error) {
+      message.error('Failed to add member');
+    }
+  };
+
+  const handleKickMember = async (userId: number) => {
+    try {
+      await teamService.kickMember(userId, teamId);
+      message.success('Member removed successfully');
+      fetchMembers();
+    } catch (error) {
+      message.error('Failed to remove member');
+    }
+  };
+
+  const handleUpdateRole = async (userId: number, newRole: string) => {
+    try {
+      await teamService.updateRole({
+        userId,
+        teamId,
+        roleUpdate: newRole,
+      });
+      message.success('Role updated successfully');
+      fetchMembers();
+    } catch (error) {
+      message.error('Failed to update role');
+    }
+  };
+
+  const columns: ColumnsType<TeamMember> = [
+    {
+      title: 'Name',
+      dataIndex: ['user', 'fullName'],
+      key: 'name',
+      render: (text, record) => (
+        <Space>
+          {text}
+          {record.roleTeam === 'Leader' && (
+            <CrownOutlined style={{ color: '#faad14' }} />
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: 'Email',
+      dataIndex: ['user', 'email'],
+      key: 'email',
+    },
+    {
+      title: 'Role',
+      dataIndex: 'roleTeam',
+      key: 'roleTeam',
+      render: (role: string) => (
+        <Select
+          value={role}
+          style={{ width: 120 }}
+          onChange={(value) => handleUpdateRole(members.find(m => m.roleTeam === role)?.user.id!, value)}
+          options={[
+            { value: 'Leader', label: 'Leader' },
+            { value: 'Member', label: 'Member' },
+            { value: 'Intern', label: 'Intern' },
+          ]}
+        />
+      ),
+    },
+    {
+      title: 'Job Detail',
+      dataIndex: 'jobDetail',
+      key: 'jobDetail',
+    },
+    {
+      title: 'Start Date',
+      dataIndex: 'startDate',
+      key: 'startDate',
+      render: (date: string) => dayjs(date).format('YYYY-MM-DD'),
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => (
+        <Tag color={status === 'Active' ? 'green' : 'red'}>
+          {status}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Action',
+      key: 'action',
+      render: (_, record) => (
+        <Button
+          type="text"
+          danger
+          icon={<UserDeleteOutlined />}
+          onClick={() => handleKickMember(record.user.id)}
+        >
+          Remove
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Team Members</h1>
+        <Button
+          type="primary"
+          icon={<UserAddOutlined />}
+          onClick={() => setIsAddModalVisible(true)}
+        >
+          Add Member
+        </Button>
+      </div>
+
+      <Table
+        columns={columns}
+        dataSource={members}
+        loading={loading}
+        rowKey={(record) => record.id}
+        pagination={false}
+      />
+
+      <Modal
+        title="Add Team Member"
+        open={isAddModalVisible}
+        onOk={handleAddMember}
+        onCancel={() => setIsAddModalVisible(false)}
+        okText="Add"
+        cancelText="Cancel"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block mb-2">User</label>
+            <Select
+              style={{ width: '100%' }}
+              placeholder="Select user"
+              onChange={(value) => setSelectedUser(value)}
+              options={users
+                .filter(user => !members.some(m => m.user.id === user.id))
+                .map(user => ({
+                  value: user.id,
+                  label: user.fullName,
+                }))}
+            />
+          </div>
+          <div>
+            <label className="block mb-2">Job Detail</label>
+            <Input
+              placeholder="Enter job detail"
+              value={jobDetail}
+              onChange={(e) => setJobDetail(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="block mb-2">Start Date</label>
+            <DatePicker
+              style={{ width: '100%' }}
+              value={startDate}
+              onChange={(date) => setStartDate(date)}
+            />
+          </div>
+          <div>
+            <label className="block mb-2">Role</label>
+            <Select
+              style={{ width: '100%' }}
+              value={role}
+              onChange={(value) => setRole(value)}
+              options={[
+                { value: 'Member', label: 'Member' },
+                { value: 'Intern', label: 'Intern' },
+              ]}
+            />
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+export default TeamMembers; 

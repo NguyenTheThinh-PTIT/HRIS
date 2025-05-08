@@ -26,9 +26,11 @@ import {
   UserOutlined,
   EyeOutlined,
 } from '@ant-design/icons';
-import * as userService from '~/services/userService';
-import type { UserData, UserCreateData, UpdateRoleData, CurrentUserInfo } from '~/services/userService';
+import userService from '~/services/userService';
+import type { User } from '~/services/userService';
 import dayjs from 'dayjs';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '~/store/authSlice';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -43,8 +45,10 @@ const UserManagement: React.FC = () => {
   const [form] = Form.useForm();
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
-  const [detailUser, setDetailUser] = useState<CurrentUserInfo | null>(null);
+  const [detailUser, setDetailUser] = useState<User | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+
+  const currentUser = useSelector(selectCurrentUser);
 
   // Responsive modal width
   const modalWidth = window.innerWidth < 900 ? '95vw' : 800;
@@ -56,7 +60,7 @@ const UserManagement: React.FC = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const response = await userService.fetchUsers();
+      const response = await userService.getAllUsers();
       setUsers(response as unknown as any[]);
     } catch (error) {
       message.error('Failed to fetch users');
@@ -75,8 +79,8 @@ const UserManagement: React.FC = () => {
     try {
       setDetailLoading(true);
       setDetailModalVisible(true);
-      const user = await userService.fetchUserById(userId);
-      setDetailUser(user as unknown as CurrentUserInfo);
+      const user = await userService.getUserById(userId);
+      setDetailUser(user as unknown as User);
     } catch (error) {
       message.error('Failed to fetch user detail');
     } finally {
@@ -84,7 +88,7 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const handleCreateUser = async (values: UserCreateData) => {
+  const handleCreateUser = async (values: any) => {
     try {
       await userService.createUser(values, avatarFile || undefined);
       message.success('User created successfully');
@@ -98,9 +102,19 @@ const UserManagement: React.FC = () => {
   };
 
   const handleUpdateUser = async (values: any) => {
+    // Chỉ log currentUser (người đăng nhập)
+    console.log('Current logged-in user:', currentUser);
+    if (!currentUser?.roles?.includes('Admin')) {
+      message.error('Bạn không có quyền Admin để chỉnh sửa người dùng!');
+      return;
+    }
     if (!selectedUser?.id) return;
+    // Chuyển birthDate về string nếu là object (dayjs)
+    if (values.birthDate && typeof values.birthDate !== 'string' && values.birthDate.format) {
+      values.birthDate = values.birthDate.format('YYYY-MM-DD');
+    }
     try {
-      await userService.updateUserByAdmin({
+      await userService.updateUser({
         ...values,
         id: selectedUser.id,
       }, avatarFile || undefined);
@@ -110,6 +124,7 @@ const UserManagement: React.FC = () => {
       setAvatarFile(null);
       fetchUsers();
     } catch (error) {
+      console.error('Error updating user:', error);
       message.error('Failed to update user');
     }
   };
@@ -133,7 +148,7 @@ const UserManagement: React.FC = () => {
 
   const handleUpdateRole = async (userId: number, role: string) => {
     try {
-      await userService.updateUserRole({ userId, role });
+      await userService.updateRole({ userId, roles: [role] });
       message.success('Role updated successfully');
       fetchUsers();
     } catch (error) {
@@ -214,13 +229,21 @@ const UserManagement: React.FC = () => {
           <Button
             type="primary"
             icon={<EditOutlined />}
-            onClick={() => {
-              setSelectedUser(record);
-              form.setFieldsValue({
-                ...record,
-                birthDate: record.birthDate ? dayjs(record.birthDate) : null,
-              });
+            onClick={async () => {
               setModalVisible(true);
+              setSelectedUser(null);
+              form.resetFields();
+              try {
+                const user = await userService.getUserById(record.id);
+                setSelectedUser(user);
+                form.setFieldsValue({
+                  ...user,
+                  birthDate: user.birthDate ? dayjs(user.birthDate) : null,
+                });
+              } catch (e) {
+                message.error('Không thể lấy thông tin người dùng!');
+                setModalVisible(false);
+              }
             }}
             shape="circle"
             title="Chỉnh sửa"

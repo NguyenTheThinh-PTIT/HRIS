@@ -3,13 +3,14 @@ import Root from "./root";
 import LoginPage from "./routes/auth/login";
 import Dashboard from "./routes/dashboard";
 import DashboardHome from "./routes/dashboard/index";
-import UserManagement from "./components/UserManagement";
-import TeamManagement from "./components/TeamManagement";
 import UserProfile from "./routes/dashboard/profile";
 import TasksManage from "./routes/dashboard/tasks";
 import Create from "./routes/dashboard/tasks/views/creates";
 import TaskDetails from "./routes/dashboard/tasks/views/details";
 import UserDetailPage from "./routes/dashboard/users/user-detail";
+import TeamList from './components/team/TeamList';
+import TeamMembers from './components/team/TeamMembers';
+import UserList from './components/user/UserList';
 
 // Thêm một số console.log để debug
 console.log("Creating browser router");
@@ -34,7 +35,7 @@ const router = createBrowserRouter([
           },
           {
             path: "users",
-            element: <UserManagement />,
+            element: <UserList />,
           },
           {
             path: "users/:id",
@@ -42,7 +43,11 @@ const router = createBrowserRouter([
           },
           {
             path: "teams",
-            element: <TeamManagement />,
+            element: <TeamList />,
+          },
+          {
+            path: "teams/:teamId/members",
+            element: <TeamMembers />,
           },
           {
             path: "profile",

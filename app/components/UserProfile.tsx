@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Avatar, Typography, Button, Space, Modal, Form, Input, Upload, message, Skeleton, Tag, Table, Tabs, DatePicker, Select } from 'antd';
 import { UserOutlined, EditOutlined, UploadOutlined, LockOutlined, SaveOutlined } from '@ant-design/icons';
-import * as userService from '~/services/userService';
+import userService from '~/services/userService';
 import UpdatePassword from './UpdatePassword';
 import dayjs from 'dayjs';
 import type { RcFile } from 'antd/es/upload/interface';
@@ -70,7 +70,7 @@ const UserProfile: React.FC = () => {
   const fetchUserInfo = async () => {
     try {
       setLoading(true);
-      const response = await userService.fetchCurrentUserInfo();
+      const response = await userService.getCurrentUser();
       console.log('API Response:', response);
       
       // Xử lý trường hợp response là null hoặc undefined
@@ -119,29 +119,19 @@ const UserProfile: React.FC = () => {
     try {
       setSaving(true);
       
-      // Create a FormData object if we have a file to upload
-      if (avatarFile) {
-        const formData = new FormData();
-        formData.append('file', avatarFile);
-        
-        // Format date fields if they exist
-        const formattedValues = {
-          ...values,
-          birthDate: values.birthDate ? values.birthDate.format('YYYY-MM-DD') : undefined,
-          // Keep original ID to ensure we're updating the correct user
-          id: user?.id
-        };
-        
-        await userService.updateCurrentUserInfo(formattedValues, formData);
-      } else {
-        // No file, just update the user data
-        await userService.updateCurrentUserInfo({
-          ...values,
-          birthDate: values.birthDate ? values.birthDate.format('YYYY-MM-DD') : undefined,
-          // Keep original ID to ensure we're updating the correct user
-          id: user?.id
-        });
-      }
+      // Format values before sending
+      const formattedValues = {
+        ...values,
+        birthDate: values.birthDate ? values.birthDate.format('YYYY-MM-DD') : undefined,
+        // Don't include id in the request
+      };
+      
+      console.log('Sending update request with values:', formattedValues);
+      
+      // Always send a file, either the new avatar or an empty blob
+      const fileToSend = avatarFile || new Blob([''], { type: 'application/octet-stream' });
+      
+      await userService.updateCurrentUser(formattedValues, fileToSend as File);
       
       message.success('Thông tin đã được cập nhật thành công');
       setModalVisible(false);
