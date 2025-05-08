@@ -182,7 +182,14 @@ const CommentSection: React.FC<CommentSectionProps> = ({ task }) => {
 
 
     return (
-        <div style={{ fontSize: '14px', backgroundColor: 'white', borderRadius: '8px', padding: '10px 15px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }}>
+        <div style={
+            { 
+                fontSize: '14px', 
+                backgroundColor: 'white', 
+                borderRadius: '8px', 
+                padding: '10px 15px', 
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' 
+            }}>
             <h3>Ý kiến</h3>
 
             <List
@@ -211,11 +218,12 @@ const CommentSection: React.FC<CommentSectionProps> = ({ task }) => {
                     }}
                     onRemove={() => setFile(null)}
                     maxCount={1}
+                    disabled={task.status === 'pending'}
                 >
                     <Button icon={<UploadOutlined />}>Tải tệp</Button>
                 </Upload>
-                <Button type="primary" onClick={sendFileMessage} disabled={!file}>Gửi file</Button>
-                <Button onClick={sendTextMessage} type="primary">Gửi ý kiến</Button>
+                <Button type="primary" onClick={sendFileMessage} disabled={!file || task.status === 'pending'}>Gửi file</Button>
+                <Button disabled={!messageText.trim() || task.status === 'pending'}  onClick={sendTextMessage} type="primary">Gửi ý kiến</Button>
             </div>
         </div>
     );
