@@ -15,7 +15,15 @@ const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => 
   const handleSubmit = async (values: any) => {
     try {
       setLoading(true);
-      await userService.updatePassword(values);
+      
+      // Ajustar los nombres de las propiedades para coincidir con el DTO esperado por la API
+      const payload = {
+        oldPassword: values.oldPassword,
+        newPassword1: values.newPassword,
+        newPassword2: values.confirmPassword
+      };
+      
+      await userService.updatePassword(payload);
       message.success('Cập nhật mật khẩu thành công');
       form.resetFields();
       onClose();
@@ -100,4 +108,4 @@ const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => 
   );
 };
 
-export default UpdatePassword; 
+export default UpdatePassword;

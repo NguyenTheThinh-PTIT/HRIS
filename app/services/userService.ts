@@ -66,6 +66,12 @@ export interface UpdateRoleDTO {
   roles: string[];
 }
 
+export interface UpdatePasswordDTO {
+  oldPassword: string;
+  newPassword1: string;
+  newPassword2: string;
+}
+
 const userService = {
   // Get current user info
   getCurrentUser: async () => {
@@ -123,6 +129,11 @@ const userService = {
       formData.append('file', new Blob([''], { type: 'application/octet-stream' }));
     }
     return await api.put(`/user/update_user_current`, formData);
+  },
+
+  // Update user password
+  updatePassword: async (data: UpdatePasswordDTO) => {
+    return await api.put('/user/update_password', data);
   },
 
   // Delete user
