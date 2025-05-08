@@ -62,12 +62,6 @@ public class UserService {
         try{
             UserEntity userEntity = userRepo.findOneById(id);
 
-            // kiểm tra xem user này đã bị xóa hay chưa
-            if(userEntity.getIsDelete() == 1L){
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("người dùng này đã bị xóa");
-            }
-
             UserResponse userResponse = modelMapper.map(userEntity, UserResponse.class);
             userResponse.setUserTeamEntities(userEntity.getUserTeamEntities());
             return ResponseEntity.ok(userResponse);
