@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Table, Button, Space, Tag, Modal, message, Card, Tooltip, Empty, Spin, Avatar, Form, Select, Input, DatePicker, Popconfirm } from 'antd';
-import { PlusOutlined, EditOutlined, TeamOutlined, UserAddOutlined, CrownOutlined, UserDeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, TeamOutlined, UserAddOutlined, CrownOutlined, UserDeleteOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import teamService from '../../services/teamService';
 import userService from '../../services/userService';
@@ -28,6 +28,12 @@ const TeamList: React.FC = () => {
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [addMemberForm] = Form.useForm();
+  
+  // State cho modal cập nhật vai trò
+  const [roleModalVisible, setRoleModalVisible] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
+  const [updateRoleForm] = Form.useForm();
+  const [updatingRole, setUpdatingRole] = useState(false);
 
   const fetchTeams = async () => {
     try {
@@ -160,6 +166,37 @@ const TeamList: React.FC = () => {
       message.error('Không thể xóa thành viên');
     } finally {
       setMembersLoading(false);
+    }
+  };
+
+  // Mở modal cập nhật vai trò
+  const handleShowUpdateRoleModal = (record: TeamMember) => {
+    setSelectedMember(record);
+    updateRoleForm.setFieldsValue({
+      roleUpdate: record.roleTeam
+    });
+    setRoleModalVisible(true);
+  };
+
+  // Xử lý cập nhật vai trò thành viên
+  const handleUpdateRole = async (values: any) => {
+    if (!selectedTeamId || !selectedMember?.user?.id) return;
+
+    try {
+      setUpdatingRole(true);
+      await teamService.updateRole({
+        userId: selectedMember.user.id,
+        teamId: selectedTeamId,
+        roleUpdate: values.roleUpdate
+      });
+      message.success('Cập nhật vai trò thành công');
+      setRoleModalVisible(false);
+      fetchTeamMembers(selectedTeamId); // Làm mới danh sách thành viên
+    } catch (error) {
+      console.error('Failed to update role:', error);
+      message.error('Không thể cập nhật vai trò');
+    } finally {
+      setUpdatingRole(false);
     }
   };
 
@@ -313,21 +350,31 @@ const TeamList: React.FC = () => {
       title: 'Action',
       key: 'action',
       render: (_, record) => (
-        <Popconfirm
-          title="Xóa thành viên"
-          description="Bạn có chắc chắn muốn xóa thành viên này khỏi nhóm?"
-          onConfirm={() => handleKickMember(record)}
-          okText="Xóa"
-          cancelText="Hủy"
-        >
+        <Space>
           <Button
-            danger
             type="text"
-            icon={<UserDeleteOutlined />}
+            icon={<UserSwitchOutlined />}
+            onClick={() => handleShowUpdateRoleModal(record)}
+            title="Cập nhật vai trò"
           >
-            Xóa
+            Đổi vai trò
           </Button>
-        </Popconfirm>
+          <Popconfirm
+            title="Xóa thành viên"
+            description="Bạn có chắc chắn muốn xóa thành viên này khỏi nhóm?"
+            onConfirm={() => handleKickMember(record)}
+            okText="Xóa"
+            cancelText="Hủy"
+          >
+            <Button
+              danger
+              type="text"
+              icon={<UserDeleteOutlined />}
+            >
+              Xóa
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -494,6 +541,50 @@ const TeamList: React.FC = () => {
               </Form.Item>
             </Form>
           </Spin>
+        </Modal>
+
+        {/* Modal cập nhật vai trò thành viên */}
+        <Modal
+          title="Cập nhật vai trò thành viên"
+          open={roleModalVisible}
+          onCancel={() => setRoleModalVisible(false)}
+          footer={null}
+          confirmLoading={updatingRole}
+        >
+          {selectedMember && (
+            <Form
+              form={updateRoleForm}
+              layout="vertical"
+              onFinish={handleUpdateRole}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <p><strong>Thành viên:</strong> {selectedMember.user?.fullName}</p>
+                <p><strong>Email:</strong> {selectedMember.user?.email}</p>
+                <p><strong>Vai trò hiện tại:</strong> {selectedMember.roleTeam}</p>
+              </div>
+              
+              <Form.Item
+                name="roleUpdate"
+                label="Chọn vai trò mới"
+                rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
+              >
+                <Select>
+                  <Select.Option value="Leader">Trưởng nhóm</Select.Option>
+                  <Select.Option value="Member">Thành viên</Select.Option>
+                  <Select.Option value="Intern">Thực tập sinh</Select.Option>
+                </Select>
+              </Form.Item>
+              
+              <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+                <Button type="default" style={{ marginRight: 8 }} onClick={() => setRoleModalVisible(false)}>
+                  Hủy
+                </Button>
+                <Button type="primary" htmlType="submit" loading={updatingRole}>
+                  Cập nhật
+                </Button>
+              </Form.Item>
+            </Form>
+          )}
         </Modal>
       </Card>
     </div>
