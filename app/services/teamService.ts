@@ -48,29 +48,67 @@ export interface UpdateRoleRequest {
   roleUpdate: string;
 }
 
-const teamService = {
-  // Get all teams
+const teamService = {  // Get all teams
   getAllTeams: async () => {
-    const response = await apiService.get(`/team/display/all`);
-    return response;
+    try {
+      console.log('Fetching all teams...');
+      const response = await apiService.get(`/team/display/all`);
+      console.log('API response for all teams:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching all teams:', error);
+      throw error;
+    }
+  },
+  // Get a team by ID
+  getTeamById: async (teamId: number | string) => {
+    try {
+      console.log(`Fetching team with ID: ${teamId}`);
+      const response = await apiService.get(`/team/display/team/${teamId}`);
+      console.log('API response for team details:', response);
+      return response;
+    } catch (error) {
+      console.error(`Error fetching team with ID ${teamId}:`, error);
+      throw error;
+    }
   },
 
   // Get team members by teamId
   getTeamMembers: async (teamId: number) => {
-    const response = await apiService.get(`/team/display/${teamId}`);
-    return response;
+    try {
+      console.log(`Fetching team members for team ID: ${teamId}`);
+      const response = await apiService.get(`/team/display/${teamId}`);
+      console.log('API response for team members:', response);
+      return response;
+    } catch (error) {
+      console.error(`Error fetching team members for team ID ${teamId}:`, error);
+      throw error;
+    }
   },
-
   // Create new team
   createTeam: async (data: CreateTeamRequest) => {
-    const response = await apiService.post(`/team/create_team`, data);
-    return response;
+    try {
+      console.log('Creating new team with data:', data);
+      const response = await apiService.post(`/team/create_team`, data);
+      console.log('API response for team creation:', response);
+      return response;
+    } catch (error) {
+      console.error('Error creating team:', error);
+      throw error;
+    }
   },
 
   // Update team
   updateTeam: async (data: UpdateTeamRequest) => {
-    const response = await apiService.put(`/team/update_team`, data);
-    return response;
+    try {
+      console.log('Updating team with data:', data);
+      const response = await apiService.put(`/team/update_team`, data);
+      console.log('API response for team update:', response);
+      return response;
+    } catch (error) {
+      console.error(`Error updating team with ID ${data.id}:`, error);
+      throw error;
+    }
   },
 
   // Add member to team
@@ -78,10 +116,12 @@ const teamService = {
     const response = await apiService.post(`/team/add_member_team`, data);
     return response;
   },
-
   // Kick member from team
   kickMember: async (data: {userId: number, teamId: number}) => {
+    // Call the endpoint with the correct structure
+    console.log('Kicking member with data:', data);
     const response = await apiService.put(`/team/kick_member_team`, data);
+    console.log('API response for kick member:', response);
     return response;
   },
 

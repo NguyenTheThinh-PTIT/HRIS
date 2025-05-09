@@ -213,8 +213,7 @@ export default function TeamsManage() {
                         onClick={() => showRoleUpdateModal(record)}
                     >
                         Đổi vai trò
-                    </Button>
-                    <Popconfirm
+                    </Button>                    <Popconfirm
                         title="Xóa thành viên"
                         description="Bạn có chắc chắn muốn xóa thành viên này khỏi đội nhóm không?"
                         onConfirm={() => handleRemoveMember(record)}
@@ -222,9 +221,10 @@ export default function TeamsManage() {
                         cancelText="Hủy"
                     >
                         <Button 
-                            danger 
-                            type="link" 
-                            icon={<UserDeleteOutlined />}
+                            danger
+                            type="primary"
+                            icon={<DeleteOutlined />}
+                            style={{ backgroundColor: '#ff4d4f', border: 'none' }}
                         >
                             Xóa
                         </Button>
@@ -383,13 +383,12 @@ export default function TeamsManage() {
         } finally {
             setLoading(false);
         }
-    };
-
-    // Xử lý khi xóa thành viên khỏi team
+    };    // Xử lý khi xóa thành viên khỏi team
     const handleRemoveMember = async (member: TeamMember) => {
         if (!selectedTeam) return;
         try {
             setTeamMembersLoading(true);
+            // Call API with correct structure
             await teamService.kickMember({
                 userId: member.userId,
                 teamId: member.teamId

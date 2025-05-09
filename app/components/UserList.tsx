@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Input, Button, Space, Radio, Tag, Card, message, Modal, Form, Popconfirm, Avatar, Typography, Spin, Empty } from 'antd';
+import { Table, Input, Button, Space, Radio, Tag, Card, message, Modal, Form, Popconfirm, Avatar, Typography, Spin, Empty, Dropdown } from 'antd';
 import { SearchOutlined, PlusOutlined, FilterOutlined, FileExcelOutlined, TeamOutlined, EllipsisOutlined, UserAddOutlined, EditOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons';
-import { fetchUsers, deleteUser } from '~/services/userService';
 import AddUserToTeamFromUserList from '~/components/AddUserToTeamFromUserList';
 import { Menu } from 'antd';
 import userService from '~/services/userService';
@@ -20,6 +19,7 @@ interface UserData {
   status: string;
   avatarUrl?: string;
   roles?: string[];
+  isDelete?: number;
 }
 
 // API Response Interface
@@ -69,7 +69,7 @@ const UserList: React.FC = () => {
     try {
       setLoading(true);
       // Gọi API để lấy danh sách người dùng
-      const response = await fetchUsers();
+      const response = await userService.getAllUsers();
       
       // Chuyển đổi dữ liệu API thành định dạng UserData
       if (Array.isArray(response)) {
@@ -82,9 +82,10 @@ const UserList: React.FC = () => {
           email: user.email || '',
           phone: user.numberPhone || '',
           joinDate: user.birthDate || '',
-          status: user.maritalStatus || 'Đang làm việc',
+          status: user.isDelete === 1 ? 'Không hoạt động' : 'Đang làm việc',
           avatarUrl: user.avatarUrl || '',
-          roles: user.roles || []
+          roles: user.roles || [],
+          isDelete: user.isDelete
         }));
         
         setUsers(formattedData);
@@ -149,15 +150,14 @@ const UserList: React.FC = () => {
     setSelectedUser(null);
     message.success(`Đã thêm ${selectedUser?.name || 'người dùng'} vào đội nhóm thành công!`);
   };
-
   // Xử lý xóa người dùng
   const handleDeleteUser = async (userId: string) => {
     try {
-      await deleteUser(parseInt(userId));
-      message.success('Xóa nhân sự thành công');
-      loadUsers();
+      await userService.deleteUser(parseInt(userId));
+      message.success('Đã cập nhật trạng thái người dùng thành công');
+      loadUsers(); // Reload the user list to get updated status
     } catch (error) {
-      message.error('Không thể xóa nhân sự. Vui lòng thử lại sau.');
+      message.error('Không thể cập nhật trạng thái người dùng. Vui lòng thử lại sau.');
     }
   };
 
@@ -196,11 +196,18 @@ const UserList: React.FC = () => {
       key: 'id',
       render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
-    {
-      title: 'Họ và tên',
+    {      title: 'Họ và tên',
       dataIndex: 'name',
       key: 'name',
-      render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
+      render: (text: string, record: UserData) => (
+        <span style={{ 
+          fontWeight: 500,
+          textDecoration: record.isDelete === 1 ? 'line-through' : 'none',
+          color: record.isDelete === 1 ? '#999' : 'inherit'
+        }}>
+          {text}
+        </span>
+      ),
     },
     {
       title: 'Email',
@@ -229,14 +236,13 @@ const UserList: React.FC = () => {
           ))}
         </Space>
       ),
-    },
-    {
+    },    {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => (
+      render: (status: string, record: UserData) => (
         <Tag 
-          color={status === 'Độc thân' ? 'red' : 'green'} 
+          color={record.isDelete === 1 ? 'red' : 'green'} 
           style={{ borderRadius: 8, fontWeight: 500 }}
         >
           {status}
@@ -262,20 +268,24 @@ const UserList: React.FC = () => {
             title="Thêm vào đội nhóm"
             style={{ background: '#52c41a', border: 'none' }}
             onClick={() => handleAddUserToTeam(record)}
-          />
-          <Popconfirm
-            title="Bạn có chắc chắn muốn xóa nhân sự này?"
+          />          <Popconfirm
+            title="Bạn có chắc chắn muốn vô hiệu hóa nhân sự này?"
+            description={record.isDelete === 1 ? "Người dùng này đã bị vô hiệu hóa" : "Thao tác này sẽ vô hiệu hóa người dùng"}
             onConfirm={() => handleDeleteUser(record.id)}
             okText="Đồng ý"
             cancelText="Hủy"
+            disabled={record.isDelete === 1}
           >
             <Button
               type="primary"
               danger
               icon={<DeleteOutlined />}
-              shape="circle"
-              title="Xóa"
-            />
+              style={{ backgroundColor: '#ff4d4f', border: 'none' }}
+              title="Vô hiệu hóa"
+              disabled={record.isDelete === 1}
+            >
+              Xóa
+            </Button>
           </Popconfirm>
         </Space>
       ),
