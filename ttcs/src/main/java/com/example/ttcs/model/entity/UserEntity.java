@@ -114,9 +114,45 @@ public class UserEntity extends BaseEntity implements UserDetails {
     @JsonManagedReference
     private List<CalculateScoreEntity> calculatePointEntities = new ArrayList<>();
 
-    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<ScoreEntity> scoreEntities = new ArrayList<>();
+
+    @OneToMany(mappedBy = "uploadedBy", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<FileEntity> fileEntity = new ArrayList<>();
+
+    @OneToMany(mappedBy = "createdBy", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<FolderEntity> folderEntities = new ArrayList<>();
+
+    @OneToMany(mappedBy = "createdBy", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<PostEntity> postEntities = new ArrayList<>();
+
+    public List<FolderEntity> getFolderEntities() {
+        return folderEntities;
+    }
+
+    public void setFolderEntities(List<FolderEntity> folderEntities) {
+        this.folderEntities = folderEntities;
+    }
+
+    public List<PostEntity> getPostEntities() {
+        return postEntities;
+    }
+
+    public void setPostEntities(List<PostEntity> postEntities) {
+        this.postEntities = postEntities;
+    }
+
+    public List<FileEntity> getFileEntity() {
+        return fileEntity;
+    }
+
+    public void setFileEntity(List<FileEntity> fileEntity) {
+        this.fileEntity = fileEntity;
+    }
 
     public List<ScoreEntity> getScoreEntities() {
         return scoreEntities;

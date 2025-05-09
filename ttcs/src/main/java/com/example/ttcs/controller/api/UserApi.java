@@ -58,13 +58,13 @@ public class UserApi {
 
     @PutMapping("/update_user_by_admin") // id != null
     public ResponseEntity<?> updateUser(@RequestPart("metadata") UserUpdateRequest userUpdateRequest,
-                                     @RequestPart("file") MultipartFile avatar){
+                                     @RequestPart(value = "file", required = false) MultipartFile avatar){
         return userService.updateUser(userUpdateRequest, avatar);
     }
 
     @PutMapping("/update_user_current") // id == null
     public ResponseEntity<?> updateCurrentUser(@RequestPart("metadata") UserUpdateRequest userUpdateRequest,
-                                     @RequestPart("file") MultipartFile avatar){
+                                     @RequestPart(value = "file", required = false) MultipartFile avatar){
         return userService.updateUser(userUpdateRequest, avatar);
     }
 

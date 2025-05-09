@@ -119,9 +119,11 @@ public class UserService {
                 }
             }
 
-            // không xóa đường dẫn ảnh cũ trên minio và set đường dẫn mới. => sau có thể thêm API lấy tất cả các ảnh đại diện giống facebook
-            String fileName = minioService.uploadFile(avatar, "avatar/" + userEntity.getEmail());
-            userEntity.setAvatarUrl(fileName);
+            if(avatar != null){
+                // không xóa đường dẫn ảnh cũ trên minio và set đường dẫn mới. => sau có thể thêm API lấy tất cả các ảnh đại diện giống facebook
+                String fileName = minioService.uploadFile(avatar, "avatar/" + userEntity.getEmail());
+                userEntity.setAvatarUrl(fileName);
+            }
 
             userRepo.save(userEntity);
             return ResponseEntity.ok("successful!");
