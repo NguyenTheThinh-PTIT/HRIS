@@ -104,11 +104,17 @@ const userService = {
   updateUser: async (data: UpdateUserRequest, avatar?: File) => {
     console.log('userService.updateUser called with:', { data, avatar });
     const formData = new FormData();
-    formData.append('metadata', JSON.stringify(data));
+    // formData.append('metadata', JSON.stringify(data));
     if (avatar) {
       formData.append('file', avatar);
     }
-    // Debug: log FormData keys/values
+    const metadataObj = JSON.stringify(data)
+    const metadataBlob = new Blob(
+        [metadataObj],
+        { type: "application/json" }
+    );
+    formData.append("metadata", metadataBlob);
+    
     for (let pair of formData.entries()) {
       console.log('[FormData]', pair[0], pair[1]);
     }
@@ -130,15 +136,22 @@ const userService = {
     }
     return await api.put(`/user/update_user_current`, formData);
   },
-
   // Update user password
   updatePassword: async (data: UpdatePasswordDTO) => {
-    return await api.put('/user/update_password', data);
+    try {
+      console.log('Updating password with data:', JSON.stringify(data));
+      return await api.put('/user/update_password', data);
+    } catch (error) {
+      console.error('Error updating password:', error);
+      throw error;
+    }
   },
-
   // Delete user
   deleteUser: async (id: number) => {
-    return await api.put(`/user/delete_user/${id}`);
+    // Using the correct endpoint format: /user/delete_user/{id}
+    const response = await api.put(`/user/delete_user/${id}`);
+    // Check isDelete status in the response
+    return response;
   },
 
   // Update user role

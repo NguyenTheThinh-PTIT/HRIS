@@ -128,19 +128,24 @@ const UserManagement: React.FC = () => {
       message.error('Failed to update user');
     }
   };
-
   const handleDeleteUser = async (userId: number) => {
     try {
       setLoading(true);
-      // Call API to delete user
-      await userService.deleteUser(userId);
-      // Remove the user from the local state
-      setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+      // Call API to delete user using the correct endpoint
+      const response = await userService.deleteUser(userId);
+      
+      // Update the user in the local state based on the isDelete status
+      setUsers(prevUsers => prevUsers.map(user => 
+        user.id === userId 
+          ? { ...user, isDelete: 1 } // Mark as deleted
+          : user
+      ));
+      
       // Show success message
-      message.success('Xóa người dùng thành công');
+      message.success('Cập nhật trạng thái người dùng thành công');
     } catch (error) {
       console.error('Error deleting user:', error);
-      message.error('Không thể xóa người dùng. Vui lòng thử lại sau.');
+      message.error('Không thể cập nhật trạng thái người dùng. Vui lòng thử lại sau.');
     } finally {
       setLoading(false);
     }
@@ -247,14 +252,21 @@ const UserManagement: React.FC = () => {
             }}
             shape="circle"
             title="Chỉnh sửa"
-          />
-          <Popconfirm
-            title="Bạn có chắc chắn muốn xóa nhân sự này?"
+          />          <Popconfirm
+            title="Bạn có chắc chắn muốn vô hiệu hóa nhân sự này?"
             onConfirm={() => handleDeleteUser(record.id)}
             okText="Đồng ý"
             cancelText="Hủy"
           >
-            <Button type="primary" danger icon={<DeleteOutlined />} shape="circle" title="Xóa" />
+            <Button 
+              type="primary" 
+              danger 
+              icon={<DeleteOutlined />} 
+              style={{ backgroundColor: '#ff4d4f', border: 'none' }} 
+              title="Vô hiệu hóa" 
+            >
+              Xóa
+            </Button>
           </Popconfirm>
           <Select
             defaultValue={record.roles?.[0] || 'User'}

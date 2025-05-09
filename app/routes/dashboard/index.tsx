@@ -1,11 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Col, Row, Statistic, Typography, Table, Tabs, Tag, Spin, Empty, Avatar, Badge, DatePicker, Button } from 'antd';
 import { TeamOutlined, ProjectOutlined, CheckSquareOutlined, ClockCircleOutlined, 
   TrophyOutlined, HistoryOutlined, RiseOutlined, FallOutlined, CalendarOutlined } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '~/store/authSlice';
 import { apiService } from '~/utils/api';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
+import type { ScoreOfMonth } from '~/services/scoreService';
+import { getScoreOfMonth, getHistoryCalculateScore, getRankOfLastMonth } from '~/services/scoreService';
+import './dashboard.css';
+import type { AxiosResponse } from 'axios';
+import type { RankRecord } from '../../services/scoreService';
+
+interface HistoryRecord {
+  createdAt: string;
+  plusScore: number;
+  minusScore: number;
+  reason: string;
+}
+
+interface MonthlyScoreRecord {
+  id: number;
+  month: { year: number; month: number };
+  score: number;
+}
+
+// Update RankRecord interface to match API response
+// interface RankRecord {
+//   id: number;
+//   rank: number;
+//   score: number;
+//   scoreMonth: number;
+//   user: string;
+// }
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
@@ -17,13 +44,13 @@ const { RangePicker } = DatePicker;
  */
 export default function DashboardHome() {
   const currentUser = useSelector(selectCurrentUser);
-  const [monthlyScores, setMonthlyScores] = useState([]);
-  const [scoreHistory, setScoreHistory] = useState([]);
-  const [rankingList, setRankingList] = useState([]);
+  const [monthlyScores, setMonthlyScores] = useState<ScoreOfMonth[]>([]);
+  const [scoreHistory, setScoreHistory] = useState<HistoryRecord[]>([]);
+  const [rankingList, setRankingList] = useState<RankRecord[]>([]);
   const [loadingScores, setLoadingScores] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [loadingRanking, setLoadingRanking] = useState(false);
-  const [historyDateRange, setHistoryDateRange] = useState([
+  const [historyDateRange, setHistoryDateRange] = useState<[Dayjs | null, Dayjs | null]>([
     dayjs().subtract(30, 'days'),
     dayjs()
   ]);
@@ -38,6 +65,10 @@ export default function DashboardHome() {
   });
   
   const [loadingStats, setLoadingStats] = useState(false);
+  const [scoreData, setScoreData] = useState<ScoreOfMonth[] | null>(null);
+  const [historyData, setHistoryData] = useState<HistoryRecord[] | null>(null);
+  const [rankData, setRankData] = useState<RankRecord[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Lấy dữ liệu thống kê
   useEffect(() => {
@@ -48,14 +79,13 @@ export default function DashboardHome() {
         // Đây chỉ là ví dụ, cần thay bằng API thực của hệ thống
         const tasksResponse = await apiService.get('/task/statistics');
         const teamsResponse = await apiService.get('/team/display/all');
-        
-        // Nếu API không tồn tại, sử dụng dữ liệu mẫu
+          // Nếu API không tồn tại, sử dụng dữ liệu mẫu
         setStats({
-          projects: teamsResponse?.length || 0,
-          tasks: tasksResponse?.totalTasks || 0,
-          tasksCompleted: tasksResponse?.completedTasks || 0,
-          members: tasksResponse?.totalMembers || 0,
-          pendingTasks: tasksResponse?.pendingTasks || 0
+          projects: teamsResponse?.data?.length || 0,
+          tasks: tasksResponse?.data?.totalTasks || 0,
+          tasksCompleted: tasksResponse?.data?.completedTasks || 0,
+          members: tasksResponse?.data?.totalMembers || 0,
+          pendingTasks: tasksResponse?.data?.pendingTasks || 0
         });
       } catch (error) {
         console.error('Failed to fetch statistics:', error);
@@ -80,10 +110,10 @@ export default function DashboardHome() {
     const fetchMonthlyScores = async () => {
       try {
         setLoadingScores(true);
-        const response = await apiService.get('/score/display/score_of_month');
-        setMonthlyScores(response || []);
+        const response = await getScoreOfMonth();
+        setMonthlyScores(response.data);
       } catch (error) {
-        console.error('Failed to fetch monthly scores:', error);
+        console.error('Error fetching monthly scores:', error);
         setMonthlyScores([]);
       } finally {
         setLoadingScores(false);
@@ -98,8 +128,8 @@ export default function DashboardHome() {
     const fetchRanking = async () => {
       try {
         setLoadingRanking(true);
-        const response = await apiService.get('/score/display/rank_of_last_month');
-        setRankingList(response || []);
+        const response = await getRankOfLastMonth();
+        setRankingList(response.data);
       } catch (error) {
         console.error('Failed to fetch ranking list:', error);
         setRankingList([]);
@@ -121,8 +151,8 @@ export default function DashboardHome() {
 
       try {
         setLoadingHistory(true);
-        const response = await apiService.get(`/score/display/history_calculate_score/${startDate}/${endDate}`);
-        setScoreHistory(response || []);
+        const response = await getHistoryCalculateScore(startDate, endDate);
+        setScoreHistory(response.data);
       } catch (error) {
         console.error('Failed to fetch score history:', error);
         setScoreHistory([]);
@@ -134,40 +164,48 @@ export default function DashboardHome() {
     fetchScoreHistory();
   }, [historyDateRange]);
 
-  // Cập nhật khoảng thời gian cho lịch sử điểm
-  const handleDateRangeChange = (dates) => {
-    if (dates && dates.length === 2) {
+  // Cập nhật khoảng thời gian cho lịch sử điểm  // Handle date range change with proper typing for RangePicker
+  const handleDateRangeChange = (
+    dates: any,
+    dateStrings: [string, string]
+  ): void => {
+    if (dates) {
       setHistoryDateRange(dates);
     }
   };
 
-  // Định nghĩa cột cho bảng điểm theo tháng
+  // Định nghĩa cột cho bảng điểm số theo tháng
   const scoreColumns = [
     {
-      title: 'Tháng',
+      title: 'Tháng/Năm',
       dataIndex: 'month',
       key: 'month',
-      render: (text) => {
-        if (!text) return '-';
-        const date = dayjs(`${text.year}-${text.month}-01`);
-        return <span>{date.format('MM/YYYY')}</span>;
-      },
+      render: (month: string, record: ScoreOfMonth) => {
+        // Parse and format the month string from the API
+        const date = dayjs(month);
+        return date.isValid() ? date.format('MM/YYYY') : '-';
+      }
     },
     {
       title: 'Điểm',
-      dataIndex: 'score',
+      dataIndex: 'scoreMonth',
       key: 'score',
-      render: (score) => (
-        <Text strong style={{ color: score > 0 ? '#52c41a' : score < 0 ? '#ff4d4f' : '#1890ff' }}>
-          {score > 0 ? `+${score}` : score}
+      render: (score: number) => (
+        <Text strong style={{ color: score >= 0 ? '#52c41a' : '#ff4d4f' }}>
+          {score}
         </Text>
       ),
-    },
+      sorter: (a: ScoreOfMonth, b: ScoreOfMonth) => a.scoreMonth - b.scoreMonth
+    }
+  ];
+
+  // Định nghĩa cột cho bảng xếp hạng
+  const rankingColumns = [
     {
       title: 'Xếp hạng',
       dataIndex: 'rank',
       key: 'rank',
-      render: (rank) => {
+      render: (rank: number) => {
         let color = '#1890ff';
         if (rank <= 3) color = '#f5a623';
         if (rank === 1) color = '#52c41a';
@@ -179,144 +217,143 @@ export default function DashboardHome() {
         );
       },
     },
+    {
+      title: 'Thành viên',
+      dataIndex: 'user',
+      key: 'user',
+      render: (_: any, record: RankRecord) => (
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <Avatar size="small" style={{ marginRight: 8 }}>
+            {record.user?.fullName?.charAt(0)?.toUpperCase() || '?'}
+          </Avatar>
+          <Text>{record.user?.fullName || 'Không xác định'}</Text>
+        </div>
+      ),
+    },
+    {
+      title: 'Điểm số',
+      dataIndex: 'scoreMonth',
+      key: 'score',
+      render: (score: number) => (
+        <Text strong style={{ color: score >= 0 ? '#52c41a' : '#ff4d4f' }}>
+          {score}
+        </Text>
+      ),      sorter: (a: RankRecord, b: RankRecord) => a.scoreMonth - b.scoreMonth,
+      defaultSortOrder: 'descend' as const
+    }
   ];
 
   // Định nghĩa cột cho bảng lịch sử cộng/trừ điểm
   const historyColumns = [
     {
       title: 'Thời gian',
-      dataIndex: 'calculateTime',
-      key: 'calculateTime',
-      render: (text) => text ? dayjs(text).format('DD/MM/YYYY HH:mm') : '-',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      render: (text: string) => text ? dayjs(text).format('DD/MM/YYYY HH:mm') : '-',
     },
     {
-      title: 'Mô tả',
-      dataIndex: 'description',
-      key: 'description',
+      title: 'Lí do',
+      dataIndex: 'reason',
+      key: 'reason',
       ellipsis: true,
     },
     {
-      title: 'Điểm',
-      dataIndex: 'score',
-      key: 'score',
-      render: (score) => (
-        <Text strong style={{ color: score > 0 ? '#52c41a' : '#ff4d4f' }}>
-          {score > 0 ? `+${score}` : score}
+      title: 'Điểm cộng',
+      dataIndex: 'plusScore',
+      key: 'plusScore',
+      render: (score: number) => (
+        <Text strong style={{ color: '#52c41a' }}>
+          {score > 0 ? `+${score}` : 0}
         </Text>
       ),
     },
     {
-      title: 'Loại',
-      dataIndex: 'type',
-      key: 'type',
-      render: (type) => {
-        let color = 'default';
-        let text = type || '';
-        
-        if (type === 'CREATE_TASK') {
-          color = 'blue';
-          text = 'Tạo công việc';
-        } else if (type === 'ACCEPT_TASK') {
-          color = 'green';
-          text = 'Chấp nhận công việc';
-        } else if (type === 'REJECT_TASK') {
-          color = 'red';
-          text = 'Từ chối công việc';
-        } else if (type === 'COMPLETE_TASK') {
-          color = 'success';
-          text = 'Hoàn thành công việc';
-        } else if (type === 'NOT_COMPLETE_TASK') {
-          color = 'error';
-          text = 'Không hoàn thành';
-        }
-        
-        return <Tag color={color}>{text}</Tag>;
-      },
-    },
+      title: 'Điểm trừ',
+      dataIndex: 'minusScore',
+      key: 'minusScore',
+      render: (score: number) => (
+        <Text strong style={{ color: '#ff4d4f' }}>
+          {score > 0 ? `-${score}` : 0}
+        </Text>
+      ),
+    }
   ];
-
-  // Định nghĩa cột cho bảng xếp hạng
-  const rankingColumns = [
-    {
-      title: 'Xếp hạng',
-      dataIndex: 'rank',
-      key: 'rank',
-      width: 100,
-      render: (_, record, index) => {
-        const rankColors = ['#f5a623', '#8e8e93', '#cd7f32'];
-        const rankIcons = ['🥇', '🥈', '🥉'];
-        
-        if (index < 3) {
-          return (
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <div style={{ 
-                backgroundColor: rankColors[index], 
-                color: 'white', 
-                borderRadius: '50%',
-                width: 30,
-                height: 30,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginRight: 8,
-                fontSize: 18
-              }}>
-                {index + 1}
-              </div>
-              <span style={{ fontSize: 18 }}>{rankIcons[index]}</span>
-            </div>
-          );
-        }
-        
-        return (
-          <div style={{ 
-            backgroundColor: '#f0f0f0', 
-            color: '#666',
-            borderRadius: '50%',
-            width: 30,
-            height: 30,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
-            {index + 1}
-          </div>
-        );
+  // Lấy điểm số tháng
+  useEffect(() => {
+    const fetchScore = async () => {
+      try {
+        const response = await getScoreOfMonth();
+        setScoreData(response.data);
+      } catch (err) {
+        setError('Failed to fetch score of the month.');
       }
-    },
-    {
-      title: 'Nhân viên',
-      dataIndex: 'fullName',
-      key: 'fullName',
-      render: (text, record) => (
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Avatar 
-            src={record.avatarUrl} 
-            style={{ marginRight: 10, backgroundColor: record.avatarUrl ? 'transparent' : '#1890ff' }}
-          >
-            {!record.avatarUrl && record.fullName?.charAt(0)}
-          </Avatar>
-          <span>{text || '-'}</span>
-        </div>
-      ),
-    },
-    {
-      title: 'Điểm số',
-      dataIndex: 'finalScore',
-      key: 'finalScore',
-      render: (score) => (
-        <Text strong style={{ color: score > 0 ? '#52c41a' : score < 0 ? '#ff4d4f' : '#1890ff' }}>
-          {score}
-        </Text>
-      ),
-    },
-    {
-      title: 'Tháng',
-      dataIndex: 'month',
-      key: 'month',
-      render: (month, record) => (month && record.year) ? `${month}/${record.year}` : '-',
-    },
-  ];
+    };
+
+    fetchScore();
+  }, []);
+
+  // Lấy dữ liệu từ các API
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [scores, history, rank] = await Promise.all([
+          getScoreOfMonth(),
+          getHistoryCalculateScore('2025-05-01', '2025-05-08'),
+          getRankOfLastMonth(),
+        ]);
+        setScoreData(scores.data);
+        setHistoryData(history.data);
+        setRankData(rank.data);
+      } catch (err) {
+        setError('Failed to fetch data.');
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Define explicit types for render parameters
+  const renderRank = (rank: number): JSX.Element => {
+    return <span>{rank}</span>;
+  };
+
+  const renderScore = (score: number): JSX.Element => {
+    return <span>{score}</span>;
+  };
+
+  // Ensure correct data mapping for setRankingList
+  useEffect(() => {
+    const fetchRankingList = async () => {
+      try {
+        const response = await getRankOfLastMonth();
+        const data: RankRecord[] = response.data.map((item: RankRecord) => ({
+          id: item.id,
+          scoreMonth: item.scoreMonth,
+          user: item.user,
+        }));
+        setRankingList(data);
+      } catch (error) {
+        console.error('Error fetching ranking list:', error);
+      }
+    };
+
+    fetchRankingList();
+  }, []);
+
+  // Fix rowKey to use correct type
+  const rowKey = (record: MonthlyScoreRecord): string => {
+    return record.id.toString();
+  };
+
+  // Define table rowKey functions with proper typing
+  const scoreRowKey = (record: ScoreOfMonth): string => `${record.id}`;
+  
+  const historyRowKey = (record: HistoryRecord): string => {
+    // Use createdAt as unique identifier since HistoryRecord doesn't have an id
+    return record.createdAt || Math.random().toString();
+  };
+  
+  const rankRowKey = (record: RankRecord): string => `${record.id}`;
 
   return (
     <div className="dashboard-home" style={{ padding: '20px' }}>
@@ -413,12 +450,11 @@ export default function DashboardHome() {
                 Điểm số của bạn được tính dựa trên việc giao và nhận công việc. Việc tính điểm tổng kết sẽ được thực hiện vào 01:00 mùng 1 hàng tháng.
               </p>
             </div>
-            <Spin spinning={loadingScores}>
-              {monthlyScores?.length > 0 ? (
+            <Spin spinning={loadingScores}>              {monthlyScores?.length > 0 ? (
                 <Table 
                   dataSource={monthlyScores} 
-                  columns={scoreColumns} 
-                  rowKey={(record) => `${record?.month?.year || 'unknown'}-${record?.month?.month || 'unknown'}`}
+                  columns={scoreColumns}
+                  rowKey={scoreRowKey}
                   pagination={{ pageSize: 6 }}
                 />
               ) : (
@@ -459,12 +495,11 @@ export default function DashboardHome() {
                 </Button>
               </div>
             </div>
-            <Spin spinning={loadingHistory}>
-              {scoreHistory?.length > 0 ? (
+            <Spin spinning={loadingHistory}>              {scoreHistory?.length > 0 ? (
                 <Table 
                   dataSource={scoreHistory} 
                   columns={historyColumns}
-                  rowKey={(record) => record?.id || Math.random().toString()}
+                  rowKey={historyRowKey}
                   pagination={{ pageSize: 8 }}
                 />
               ) : (
@@ -478,11 +513,10 @@ export default function DashboardHome() {
             key="ranking"
           >
             <Spin spinning={loadingRanking}>
-              {rankingList?.length > 0 ? (
-                <Table 
+              {rankingList?.length > 0 ? (                <Table 
                   dataSource={rankingList}
                   columns={rankingColumns}
-                  rowKey={(record) => record?.id || Math.random().toString()}
+                  rowKey={rankRowKey}
                   rowClassName={(record, index) => {
                     if (index < 3) return `ranking-top-${index + 1}`;
                     return '';
@@ -495,6 +529,20 @@ export default function DashboardHome() {
             </Spin>
           </TabPane>
         </Tabs>
+      </Card>
+
+      {/* Điểm số tháng */}
+      <Card title="Điểm số tháng" style={{ marginTop: 24 }}>
+        <Spin spinning={loadingScores}>
+          {scoreData ? (
+            <div>
+              <p>Tháng: {scoreData[0]?.month}</p>
+              <p>Điểm: {scoreData[0]?.scoreMonth}</p>
+            </div>
+          ) : (
+            <Empty description="Chưa có dữ liệu điểm số tháng" />
+          )}
+        </Spin>
       </Card>
     </div>
   );

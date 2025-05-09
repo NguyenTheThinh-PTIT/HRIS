@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Form, Input, Button, message } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
-import * as userService from '~/services/userService';
+import userService from '~/services/userService';
 
 interface UpdatePasswordProps {
   visible: boolean;
@@ -11,24 +11,27 @@ interface UpdatePasswordProps {
 const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-
   const handleSubmit = async (values: any) => {
     try {
       setLoading(true);
       
-      // Ajustar los nombres de las propiedades para coincidir con el DTO esperado por la API
+      // Match property names exactly as expected by the API
       const payload = {
         oldPassword: values.oldPassword,
         newPassword1: values.newPassword,
         newPassword2: values.confirmPassword
       };
       
+      console.log('Sending password update payload:', JSON.stringify(payload));
       await userService.updatePassword(payload);
       message.success('Cập nhật mật khẩu thành công');
       form.resetFields();
       onClose();
-    } catch (error) {
-      message.error('Cập nhật mật khẩu thất bại');
+    } catch (error: any) {
+      console.error('Password update error:', error);
+      // Show more specific error message if available
+      const errorMessage = error.response?.data?.message || 'Cập nhật mật khẩu thất bại';
+      message.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -47,8 +50,7 @@ const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => 
         form={form}
         layout="vertical"
         onFinish={handleSubmit}
-      >
-        <Form.Item
+      >        <Form.Item
           name="oldPassword"
           label="Mật khẩu cũ"
           rules={[
@@ -59,10 +61,9 @@ const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => 
           <Input.Password
             prefix={<LockOutlined />}
             placeholder="Nhập mật khẩu cũ"
+            autoComplete="current-password"
           />
-        </Form.Item>
-
-        <Form.Item
+        </Form.Item>        <Form.Item
           name="newPassword"
           label="Mật khẩu mới"
           rules={[
@@ -73,10 +74,9 @@ const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => 
           <Input.Password
             prefix={<LockOutlined />}
             placeholder="Nhập mật khẩu mới"
+            autoComplete="new-password"
           />
-        </Form.Item>
-
-        <Form.Item
+        </Form.Item>        <Form.Item
           name="confirmPassword"
           label="Xác nhận mật khẩu mới"
           dependencies={['newPassword']}
@@ -95,6 +95,7 @@ const UpdatePassword: React.FC<UpdatePasswordProps> = ({ visible, onClose }) => 
           <Input.Password
             prefix={<LockOutlined />}
             placeholder="Xác nhận mật khẩu mới"
+            autoComplete="new-password"
           />
         </Form.Item>
 
