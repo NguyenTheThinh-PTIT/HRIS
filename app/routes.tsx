@@ -11,6 +11,10 @@ import UserDetailPage from "./routes/dashboard/users/user-detail";
 import TeamList from './components/team/TeamList';
 import TeamMembers from './components/team/TeamMembers';
 import UserList from './components/user/UserList';
+import ProjectsPage from './routes/dashboard/projects';
+import CalendarPage from './routes/dashboard/calendar';
+import DocumentsPage from './routes/dashboard/documents';
+import SettingsPage from './routes/dashboard/settings';
 
 // Thêm một số console.log để debug
 console.log("Creating browser router");
@@ -64,7 +68,23 @@ const router = createBrowserRouter([
           {
             path: "tasks/create",
             element: <Create />
-          }
+          },
+          {
+            path: "projects",
+            element: <ProjectsPage />,
+          },
+          {
+            path: "calendar",
+            element: <CalendarPage />,
+          },
+          {
+            path: "documents",
+            element: <DocumentsPage />,
+          },
+          {
+            path: "settings",
+            element: <SettingsPage />,
+          },
         ],
       },
     ],

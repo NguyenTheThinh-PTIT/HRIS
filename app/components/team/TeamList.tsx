@@ -234,53 +234,49 @@ const TeamList: React.FC = () => {
   // Cột cho bảng chính hiển thị danh sách teams
   const columns: ColumnsType<Team> = [
     {
-      title: 'Name',
+      title: 'Tên',
       dataIndex: 'name',
       key: 'name',
       render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
     {
-      title: 'Description',
+      title: 'Mô tả',
       dataIndex: 'description',
       key: 'description',
       ellipsis: true,
     },
     {
-      title: 'Status',
+      title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
         <Tag color={status === 'Active' ? 'green' : 'red'} style={{ borderRadius: 8, fontWeight: 500 }}>
-          {status}
+          {status === 'Active' ? 'Đang hoạt động' : 'Không hoạt động'}
         </Tag>
       ),
     },
     {
-      title: 'Action',
+      title: 'Thao tác',
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <Tooltip title="Edit">
+          <Tooltip title="Chỉnh sửa">
             <Button
-              shape="round"
+              shape="circle"
               type="primary"
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
-              style={{ background: '#001529', border: 'none' }}
-            >
-              Edit
-            </Button>
+              style={{ background: '#1677ff', border: 'none', color: '#fff' }}
+            />
           </Tooltip>
-          <Tooltip title="Members">
+          <Tooltip title="Thành viên">
             <Button
-              shape="round"
+              shape="circle"
               type="default"
               icon={<TeamOutlined />}
               onClick={() => handleViewMembers(record.id)}
-              style={{ background: '#f0f5ff', border: 'none', color: '#1677ff' }}
-            >
-              Members
-            </Button>
+              style={{ background: '#e6f4ff', border: 'none', color: '#1677ff' }}
+            />
           </Tooltip>
         </Space>
       ),
@@ -290,7 +286,7 @@ const TeamList: React.FC = () => {
   // Cột cho bảng thành viên trong modal
   const memberColumns: ColumnsType<TeamMember> = [
     {
-      title: 'Name',
+      title: 'Tên',
       dataIndex: ['user', 'fullName'],
       key: 'name',
       render: (text, record) => (
@@ -315,34 +311,34 @@ const TeamList: React.FC = () => {
       key: 'email',
     },
     {
-      title: 'Role',
+      title: 'Vai trò',
       dataIndex: 'roleTeam',
       key: 'roleTeam',
       render: (role: string) => (
         <Tag color={role === 'Leader' ? 'blue' : role === 'Member' ? 'green' : 'orange'}>
-          {role}
+          {role === 'Leader' ? 'Trưởng nhóm' : role === 'Member' ? 'Thành viên' : 'Thực tập sinh'}
         </Tag>
       ),
     },
     {
-      title: 'Job Detail',
+      title: 'Công việc',
       dataIndex: 'jobDetail',
       key: 'jobDetail',
       ellipsis: true,
     },
     {
-      title: 'Start Date',
+      title: 'Ngày bắt đầu',
       dataIndex: 'startDate',
       key: 'startDate',
       render: (date: string) => dayjs(date).format('DD/MM/YYYY'),
     },
     {
-      title: 'Status',
+      title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
         <Tag color={status === 'Active' ? 'green' : 'red'}>
-          {status === 'Active' ? 'Hoạt động' : 'Không hoạt động'}
+          {status === 'Active' ? 'Đang hoạt động' : 'Không hoạt động'}
         </Tag>
       ),
     },
@@ -385,19 +381,25 @@ const TeamList: React.FC = () => {
         bodyStyle={{ padding: 32 }}
       >
         <div className="flex justify-between items-center mb-8">
-          <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>Team Management</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>Quản lý đội nhóm</h1>
           <Button
             type="primary"
             icon={<PlusOutlined />}
             shape="round"
             size="large"
             onClick={handleCreate}
-            style={{ fontWeight: 600, background: 'linear-gradient(90deg, #1677ff 0%, #69c0ff 100%)', border: 'none' }}
+            style={{ 
+              fontWeight: 600, 
+              background: 'linear-gradient(90deg, #1677ff 0%, #69c0ff 100%)', 
+              border: 'none',
+              padding: '0 24px',
+              height: '40px'
+            }}
           >
-            + Create Team
+            + Thêm đội nhóm
           </Button>
         </div>
-        <Spin spinning={loading} tip="Loading teams...">
+        <Spin spinning={loading} tip="Đang tải dữ liệu...">
           <Table
             columns={columns}
             dataSource={teams}
@@ -405,19 +407,24 @@ const TeamList: React.FC = () => {
             pagination={{
               pageSize: 10,
               showSizeChanger: true,
-              showTotal: (total) => `Total ${total} teams`,
+              showTotal: (total) => `Tổng cộng ${total} đội nhóm`,
+              style: { marginTop: '16px' }
             }}
             locale={{
-              emptyText: <Empty description="No teams found" imageStyle={{ height: 60 }} />,
+              emptyText: <Empty description="Chưa có dữ liệu đội nhóm" imageStyle={{ height: 60 }} />,
             }}
-            style={{ borderRadius: 12, overflow: 'hidden' }}
+            style={{ 
+              borderRadius: 12, 
+              overflow: 'hidden',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+            }}
             size="middle"
           />
         </Spin>
         
         {/* Modal cho form tạo/sửa team */}
         <Modal
-          title={editingTeam ? 'Edit Team' : 'Create Team'}
+          title={editingTeam ? 'Chỉnh sửa thông tin đội nhóm' : 'Thêm đội nhóm mới'}
           open={isModalVisible}
           onCancel={handleModalClose}
           footer={null}
@@ -434,36 +441,41 @@ const TeamList: React.FC = () => {
         
         {/* Modal hiển thị danh sách thành viên */}
         <Modal
-          title={`Team Members: ${selectedTeamName}`}
+          title={`Danh sách thành viên: ${selectedTeamName}`}
           open={membersModalVisible}
           onCancel={handleMembersModalClose}
           width={800}
           footer={[
             <Button key="back" onClick={handleMembersModalClose}>
-              Close
+              Đóng
             </Button>,
             <Button 
               key="addMember" 
               type="primary" 
               icon={<UserAddOutlined />}
               onClick={handleShowAddMemberModal}
+              style={{ marginLeft: '8px' }}
             >
-              Add Member
+              Thêm thành viên
             </Button>
           ]}
         >
-          <Spin spinning={membersLoading} tip="Loading members...">
+          <Spin spinning={membersLoading} tip="Đang tải dữ liệu...">
             {teamMembers.length > 0 ? (
               <Table
                 columns={memberColumns}
                 dataSource={teamMembers}
                 rowKey="id"
                 pagination={{ pageSize: 5 }}
-                style={{ marginTop: 16 }}
+                style={{ 
+                  marginTop: 16,
+                  borderRadius: 8,
+                  overflow: 'hidden'
+                }}
               />
             ) : (
               <Empty 
-                description="No team members found" 
+                description="Chưa có thành viên nào" 
                 image={Empty.PRESENTED_IMAGE_SIMPLE} 
                 style={{ margin: '32px 0' }}
               />

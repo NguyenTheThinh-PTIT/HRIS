@@ -1,0 +1,73 @@
+.dashboard-container {
+  padding: 24px;
+}
+
+.welcome-card {
+  transition: all 0.3s ease;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.welcome-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.welcome-message {
+  background: linear-gradient(135deg, #13203B 0%, #1D2F54 100%);
+  color: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.welcome-content {
+  padding: 24px;
+}
+
+.welcome-content h2 {
+  color: white;
+  font-size: 24px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.welcome-content p {
+  font-size: 16px;
+  line-height: 1.6;
+  margin-bottom: 16px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.welcome-content ul {
+  list-style-type: none;
+  padding-left: 0;
+  margin-bottom: 24px;
+}
+
+.welcome-content ul li {
+  padding: 8px 0;
+  padding-left: 24px;
+  position: relative;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.welcome-content ul li:before {
+  content: "•";
+  color: #1890ff;
+  position: absolute;
+  left: 0;
+  font-size: 20px;
+}
+
+.ant-statistic-title {
+  color: #13203B;
+  font-weight: 500;
+}
+
+.ant-statistic-content {
+  font-size: 24px;
+}
+
+.ant-card-body {
+  padding: 20px;
+} 

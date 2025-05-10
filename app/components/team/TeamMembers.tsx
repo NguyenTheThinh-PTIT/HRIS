@@ -96,7 +96,7 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
 
   const columns: ColumnsType<TeamMember> = [
     {
-      title: 'Name',
+      title: 'Họ và tên',
       dataIndex: ['user', 'fullName'],
       key: 'name',
       render: (text, record) => (
@@ -114,7 +114,7 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
       key: 'email',
     },
     {
-      title: 'Role',
+      title: 'Vai trò',
       dataIndex: 'roleTeam',
       key: 'roleTeam',
       render: (role: string) => (
@@ -123,36 +123,36 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
           style={{ width: 120 }}
           onChange={(value) => handleUpdateRole(members.find(m => m.roleTeam === role)?.user.id!, value)}
           options={[
-            { value: 'Leader', label: 'Leader' },
-            { value: 'Member', label: 'Member' },
-            { value: 'Intern', label: 'Intern' },
+            { value: 'Leader', label: 'Trưởng nhóm' },
+            { value: 'Member', label: 'Thành viên' },
+            { value: 'Intern', label: 'Thực tập sinh' },
           ]}
         />
       ),
     },
     {
-      title: 'Job Detail',
+      title: 'Công việc',
       dataIndex: 'jobDetail',
       key: 'jobDetail',
     },
     {
-      title: 'Start Date',
+      title: 'Ngày bắt đầu',
       dataIndex: 'startDate',
       key: 'startDate',
       render: (date: string) => dayjs(date).format('YYYY-MM-DD'),
     },
     {
-      title: 'Status',
+      title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
         <Tag color={status === 'Active' ? 'green' : 'red'}>
-          {status}
+          {status === 'Active' ? 'Đang hoạt động' : 'Không hoạt động'}
         </Tag>
       ),
     },
     {
-      title: 'Action',
+      title: 'Thao tác',
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
@@ -183,13 +183,13 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Team Members</h1>
+        <h1 className="text-2xl font-bold">Thành viên nhóm</h1>
         <Button
           type="primary"
           icon={<UserAddOutlined />}
           onClick={() => setIsAddModalVisible(true)}
         >
-          Add Member
+          Thêm thành viên
         </Button>
       </div>
 
@@ -202,19 +202,19 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
       />
 
       <Modal
-        title="Add Team Member"
+        title="Thêm thành viên nhóm"
         open={isAddModalVisible}
         onOk={handleAddMember}
         onCancel={() => setIsAddModalVisible(false)}
-        okText="Add"
-        cancelText="Cancel"
+        okText="Thêm"
+        cancelText="Hủy"
       >
         <div className="space-y-4">
           <div>
-            <label className="block mb-2">User</label>
+            <label className="block mb-2">Người dùng</label>
             <Select
               style={{ width: '100%' }}
-              placeholder="Select user"
+              placeholder="Chọn người dùng"
               onChange={(value) => setSelectedUser(value)}
               options={users
                 .filter(user => !members.some(m => m.user.id === user.id))
@@ -225,15 +225,15 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
             />
           </div>
           <div>
-            <label className="block mb-2">Job Detail</label>
+            <label className="block mb-2">Công việc</label>
             <Input
-              placeholder="Enter job detail"
+              placeholder="Nhập công việc"
               value={jobDetail}
               onChange={(e) => setJobDetail(e.target.value)}
             />
           </div>
           <div>
-            <label className="block mb-2">Start Date</label>
+            <label className="block mb-2">Ngày bắt đầu</label>
             <DatePicker
               style={{ width: '100%' }}
               value={startDate}
@@ -241,14 +241,14 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
             />
           </div>
           <div>
-            <label className="block mb-2">Role</label>
+            <label className="block mb-2">Vai trò</label>
             <Select
               style={{ width: '100%' }}
               value={role}
               onChange={(value) => setRole(value)}
               options={[
-                { value: 'Member', label: 'Member' },
-                { value: 'Intern', label: 'Intern' },
+                { value: 'Member', label: 'Thành viên' },
+                { value: 'Intern', label: 'Thực tập sinh' },
               ]}
             />
           </div>

@@ -7,13 +7,13 @@ import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Dayjs } from 'dayjs';
-
-const { RangePicker } = DatePicker;
-import TextArea from 'antd/es/input/TextArea';
-// import { fetchMembersByTeamId, fetchTeamMembers, fetchTeams } from '~/services/teamService';
+import teamService from '~/services/teamService';
 import { createTask } from '~/services/taskService';
 import { getAuthToken } from '~/utils/auth';
 import { apiService } from '~/utils/api';
+
+const { RangePicker } = DatePicker;
+import TextArea from 'antd/es/input/TextArea';
 
 // Define Zod schema
 const createSchema = z.object({
@@ -47,12 +47,14 @@ export default function Create() {
     const [memberOfTeam, setMemberOfTeam] = useState<any[]>([]);
     const [uploadFileList, setUploadFileList] = useState<UploadProps['fileList']>([]);
 
-
     useEffect(() => {
         const fetchTeamData = async () => {
-            const response = await fetchTeams();
-            if (response) {
-                setTeamData(response);
+            const response = await teamService.getAllTeams();
+            if (response && Array.isArray(response)) {
+                setTeamData(response.map(team => ({
+                    id: team.id.toString(),
+                    name: team.name
+                })));
             } else {
                 setError('teamId', {
                     message: 'Lỗi khi tải danh sách nhóm',
@@ -65,10 +67,13 @@ export default function Create() {
 
     useEffect(() => {
         const fetchUsersByTeamId = async () => {
-            const response = await fetchMembersByTeamId(teamId);
-            if (response) {
-                console.log('response', response);
-                setMemberOfTeam(response);
+            if (!teamId) return;
+            const response = await teamService.getTeamMembers(Number(teamId));
+            if (response && Array.isArray(response)) {
+                setMemberOfTeam(response.map(member => ({
+                    id: member.user.id,
+                    fullName: member.user.fullName
+                })));
             }
             else {
                 setError('assignedToUserId', {
@@ -78,7 +83,6 @@ export default function Create() {
         }
         fetchUsersByTeamId();
     }, [teamId]);
-
 
     const {
         control,
@@ -145,14 +149,6 @@ export default function Create() {
                 message: 'Lỗi khi tạo công việc',
             });
         });
-        // if (response) {
-        //     message.success('Tạo công việc thành công!');
-        //     reset(); // Reset form after successful submission
-        //     // navigate('/dashboard/tasks'); // Navigate to tasks page after successful submission
-        // }
-        // else {
-        //     message.error('Tạo công việc thất bại!');
-        // }
     };
 
     return (
@@ -183,37 +179,15 @@ export default function Create() {
                 }}
             >
                 <Row gutter={16}>
-                    <Col span={12}>
+                    <Col span={24}>
                         <Controller
                             name="taskName"
                             control={control}
                             render={({ field }) => (
                                 <div>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>
-                                        Công việc <span style={{ color: 'red' }}>*</span>
-                                    </label>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>Tên công việc <span style={{ color: 'red' }}>*</span></label>
                                     <Input {...field} placeholder="Nhập tên công việc" />
                                     {errors.taskName && <span style={{ color: 'red' }}>{errors.taskName.message}</span>}
-                                </div>
-                            )}
-                        />
-                    </Col>
-                    <Col span={12}>
-                        <Controller
-                            name="confirmTime"
-                            control={control}
-                            render={({ field }) => (
-                                <div>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>Thời gian xác nhận (giờ) <span style={{ color: 'red' }}>*</span></label>
-                                    <InputNumber
-                                        {...field}
-                                        min={1}
-                                        max={10}
-                                        placeholder="Nhập thời gian"
-                                        style={{ width: '100%' }}
-                                        defaultValue={1}
-                                    />
-                                    {errors.confirmTime && <span style={{ color: 'red' }}>{errors.confirmTime.message}</span>}
                                 </div>
                             )}
                         />
@@ -241,14 +215,13 @@ export default function Create() {
                             control={control}
                             render={({ field }) => (
                                 <div>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>Ngày bắt đầu <span style={{ color: 'red' }}>*</span></label>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>Thời gian bắt đầu <span style={{ color: 'red' }}>*</span></label>
                                     <DatePicker
                                         {...field}
-                                        showTime
                                         style={{ width: '100%' }}
+                                        placeholder="Chọn thời gian bắt đầu"
+                                        showTime
                                     />
-
-
                                     {errors.startDate && <span style={{ color: 'red' }}>{errors.startDate.message}</span>}
                                 </div>
                             )}
@@ -260,13 +233,13 @@ export default function Create() {
                             control={control}
                             render={({ field }) => (
                                 <div>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>Ngày kết thúc <span style={{ color: 'red' }}>*</span></label>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>Thời gian kết thúc <span style={{ color: 'red' }}>*</span></label>
                                     <DatePicker
                                         {...field}
-                                        showTime
                                         style={{ width: '100%' }}
+                                        placeholder="Chọn thời gian kết thúc"
+                                        showTime
                                     />
-
                                     {errors.endDate && <span style={{ color: 'red' }}>{errors.endDate.message}</span>}
                                 </div>
                             )}
@@ -280,28 +253,26 @@ export default function Create() {
                             control={control}
                             render={({ field }) => (
                                 <div>
-                                    <label style={{ display: 'block', marginBottom: '8px' }}>
-                                        Nhóm thực hiện <span style={{ color: 'red' }}>*</span>
-                                    </label>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>Nhóm thực hiện <span style={{ color: 'red' }}>*</span></label>
                                     <Select
                                         {...field}
-                                        placeholder="Chọn nhóm"
-                                        options={(teamData ?? []).map((team) => ({
-                                            value: team.id,
-                                            label: team.name,
-                                        }))}
-                                        loading={!teamData.length}
                                         style={{ width: '100%' }}
+                                        placeholder="Chọn nhóm thực hiện"
                                         onChange={(value) => {
                                             field.onChange(value);
-                                            setTeamId(value); // Cập nhật teamId khi chọn nhóm
+                                            setTeamId(value.toString());
                                         }}
-                                    />
+                                    >
+                                        {teamData.map((team) => (
+                                            <Select.Option key={team.id} value={team.id}>
+                                                {team.name}
+                                            </Select.Option>
+                                        ))}
+                                    </Select>
                                     {errors.teamId && <span style={{ color: 'red' }}>{errors.teamId.message}</span>}
                                 </div>
                             )}
                         />
-
                     </Col>
                     <Col span={12}>
                         <Controller
@@ -312,13 +283,15 @@ export default function Create() {
                                     <label style={{ display: 'block', marginBottom: '8px' }}>Người thực hiện <span style={{ color: 'red' }}>*</span></label>
                                     <Select
                                         {...field}
-                                        placeholder="Chọn người"
-                                        options={(memberOfTeam ?? []).map((member) => ({
-                                            value: member.user.id,
-                                            label: member.user.fullName + member.user.id,
-                                        }))}
                                         style={{ width: '100%' }}
-                                    />
+                                        placeholder="Chọn người thực hiện"
+                                    >
+                                        {memberOfTeam.map((member) => (
+                                            <Select.Option key={member.id} value={member.id}>
+                                                {member.fullName}
+                                            </Select.Option>
+                                        ))}
+                                    </Select>
                                     {errors.assignedToUserId && <span style={{ color: 'red' }}>{errors.assignedToUserId.message}</span>}
                                 </div>
                             )}
@@ -326,60 +299,54 @@ export default function Create() {
                     </Col>
                 </Row>
                 <Row gutter={16}>
-                    <Col span={24}>
+                    <Col span={12}>
+                        <Controller
+                            name="confirmTime"
+                            control={control}
+                            render={({ field }) => (
+                                <div>
+                                    <label style={{ display: 'block', marginBottom: '8px' }}>Thời gian xác nhận (giờ) <span style={{ color: 'red' }}>*</span></label>
+                                    <InputNumber
+                                        {...field}
+                                        style={{ width: '100%' }}
+                                        placeholder="Nhập thời gian xác nhận"
+                                        min={1}
+                                    />
+                                    {errors.confirmTime && <span style={{ color: 'red' }}>{errors.confirmTime.message}</span>}
+                                </div>
+                            )}
+                        />
+                    </Col>
+                    <Col span={12}>
                         <Controller
                             name="file"
                             control={control}
                             render={({ field }) => (
-                                <>
+                                <div>
                                     <label style={{ display: 'block', marginBottom: '8px' }}>Tài liệu đính kèm</label>
                                     <Upload
+                                        {...field}
                                         beforeUpload={(file) => {
-                                            // Không upload ngay
                                             field.onChange(file);
-                                            setUploadFileList([{
-                                                uid: '-1',
-                                                name: file.name,
-                                                status: 'done',
-                                                originFileObj: file
-                                            }]);
                                             return false;
                                         }}
                                         fileList={uploadFileList}
-                                        onRemove={() => {
-                                            field.onChange(undefined); // xóa khỏi form
-                                            setUploadFileList([]);     // xóa khỏi giao diện
-                                            return true;
-                                        }}
+                                        onChange={({ fileList }) => setUploadFileList(fileList)}
                                         maxCount={1}
-                                        accept=".pdf,.doc,.docx"
                                     >
-                                        <Button icon={<UploadOutlined />}>Tải lên</Button>
+                                        <Button icon={<UploadOutlined />}>Chọn tệp</Button>
                                     </Upload>
-                                </>
+                                </div>
                             )}
                         />
-
-                        {errors.file && <span style={{ color: 'red' }}>{String(errors.file.message)}</span>}
                     </Col>
                 </Row>
                 <Row>
-                    <Col span={24}>
-                        <Space style={{ display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
-                            <Button
-                                icon={<SaveOutlined />}
-                                type="primary"
-                                size="large"
-                                htmlType="submit"
-                            >
+                    <Col span={24} style={{ textAlign: 'right' }}>
+                        <Space>
+                            <Button onClick={() => navigate('/dashboard/tasks')}>Hủy</Button>
+                            <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
                                 Lưu
-                            </Button>
-                            <Button
-                                type="default"
-                                size="large"
-                                onClick={() => reset()}
-                            >
-                                Đặt lại
                             </Button>
                         </Space>
                     </Col>

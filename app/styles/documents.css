@@ -1,0 +1,273 @@
+/* Document Layout */
+.document-layout {
+  background-color: #fff;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.document-sider {
+  border-right: 1px solid #f0f0f0;
+  overflow: hidden;
+}
+
+.document-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.document-sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.document-sidebar-footer {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.storage-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.storage-progress {
+  height: 6px;
+  background-color: #f0f0f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #1890ff, #52c41a);
+  border-radius: 3px;
+}
+
+.document-main {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.document-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.document-breadcrumb-container {
+  flex: 1;
+}
+
+.document-breadcrumb .breadcrumb-link {
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.document-breadcrumb .breadcrumb-link:hover {
+  color: #1890ff;
+}
+
+.document-breadcrumb .breadcrumb-current {
+  font-weight: 500;
+  color: #262626;
+}
+
+.document-toolbar {
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.document-content {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 0;
+  background-color: #fff;
+}
+
+/* Document List */
+.document-list {
+  padding: 0;
+}
+
+.document-list.list-view .document-list-item {
+  padding: 12px 16px;
+  transition: background-color 0.3s;
+  border-radius: 8px;
+}
+
+.document-list.list-view .document-list-item:hover {
+  background-color: #f5f5f5;
+  cursor: pointer;
+}
+
+.document-list.grid-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.document-grid-item {
+  cursor: pointer;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+  transition: all 0.3s;
+  width: 100%;
+  height: 100%;
+}
+
+.document-grid-item:hover {
+  border-color: #1890ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+}
+
+.document-grid-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.document-icon {
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.document-icon .star-icon {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-size: 12px;
+}
+
+.document-info {
+  text-align: center;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.document-date {
+  font-size: 12px;
+  display: block;
+  margin-top: 4px;
+}
+
+.document-actions {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.document-grid-item:hover .document-actions {
+  opacity: 1;
+}
+
+/* Document Loading */
+.document-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+/* Document Preview */
+.document-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.document-preview-title {
+  font-weight: 500;
+  margin: 0;
+}
+
+.document-info-section {
+  margin: 16px 0;
+}
+
+.document-preview-content {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: height 0.3s;
+}
+
+.document-preview-content.fullscreen {
+  height: 80vh;
+}
+
+.document-text-preview {
+  background-color: #f5f5f5;
+  padding: 16px;
+  border-radius: 8px;
+  width: 100%;
+  max-height: 500px;
+  overflow: auto;
+  font-family: monospace;
+  white-space: pre-wrap;
+}
+
+.document-no-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+
+.folder-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+/* Delete Document Modal */
+.delete-document-content {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.warning-icon {
+  margin-bottom: 16px;
+}
+
+.document-info {
+  display: flex;
+  align-items: center;
+  background-color: #f5f5f5;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .document-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .document-actions {
+    width: 100%;
+  }
+  
+  .document-sider {
+    display: none;
+  }
+}

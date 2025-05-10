@@ -41,7 +41,7 @@ const UserDetailView: React.FC<UserDetailViewProps> = ({ userId, onBack }) => {
   const fetchUserDetail = async () => {
     try {
       setLoading(true);
-      const response = await userService.fetchUserById(Number(userId));
+      const response = await userService.getUserById(Number(userId));
       console.log('Chi tiết nhân sự:', response);
       setUser(response);
     } catch (error) {

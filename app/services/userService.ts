@@ -93,7 +93,10 @@ const userService = {
   // Create new user
   createUser: async (data: CreateUserRequest, avatar?: File) => {
     const formData = new FormData();
-    formData.append('metadata', JSON.stringify(data));
+    formData.append(
+      'metadata',
+      new Blob([JSON.stringify(data)], { type: 'application/json' })
+    );
     if (avatar) {
       formData.append('file', avatar);
     }

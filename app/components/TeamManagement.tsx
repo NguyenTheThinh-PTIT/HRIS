@@ -368,8 +368,8 @@ const TeamManagement: React.FC = () => {
               rules={[{ required: true, message: 'Vui lòng chọn trạng thái!' }]}
             >
               <Select>
-                <Option value="active">Active</Option>
-                <Option value="inactive">Inactive</Option>
+                <Option value="active">Đang hoạt động</Option>
+                <Option value="inactive">Không hoạt động</Option>
               </Select>
             </Form.Item>
           </div>
