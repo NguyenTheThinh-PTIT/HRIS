@@ -78,7 +78,7 @@ const UserList: React.FC = () => {
           id: user.id.toString().padStart(6, '0'),
           name: user.fullName || 'Chưa cập nhật',
           department: user.workplace || 'Chưa phân công',
-          position: user.sex === 'Nam' ? 'Nhân viên nam' : 'Nhân viên nữ', // Gán vị trí dựa trên giới tính hoặc thông tin khác
+          position: user.sex === 'Nam' ? 'Thành viên nam' : 'Thành viên nữ', // Gán vị trí dựa trên giới tính hoặc thông tin khác
           email: user.email || '',
           phone: user.numberPhone || '',
           joinDate: user.birthDate || '',
@@ -231,7 +231,7 @@ const UserList: React.FC = () => {
               key={role} 
               style={{ borderRadius: 8, fontWeight: 500 }}
             >
-              {role === 'Admin' ? 'Quản trị viên' : role === 'Manager' ? 'Quản lý' : 'Nhân viên'}
+              {role === 'Admin' ? 'Quản trị viên' : role === 'Manager' ? 'Quản lý' : 'Thành viên'}
             </Tag>
           ))}
         </Space>

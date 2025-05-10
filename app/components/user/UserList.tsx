@@ -132,10 +132,9 @@ const UserList: React.FC = () => {
       dataIndex: 'roles',
       key: 'roles',
       render: (roles: string[]) => (
-        <Space>
-          {roles.map((role) => (
+        <Space>          {roles.map((role) => (
             <Tag color={role === 'Admin' ? 'red' : role === 'Manager' ? 'blue' : 'green'} key={role} style={{ borderRadius: 8, fontWeight: 500 }}>
-              {role === 'Admin' ? 'Quản trị viên' : role === 'Manager' ? 'Quản lý' : 'Nhân viên'}
+              {role === 'Admin' ? 'Quản trị viên' : role === 'Manager' ? 'Quản lý' : 'Thành viên'}
             </Tag>
           ))}
         </Space>
@@ -156,6 +155,14 @@ const UserList: React.FC = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
+          <Tooltip title="Xem chi tiết">
+            <Button
+              shape="circle"
+              icon={<EyeOutlined />}
+              onClick={() => handleViewUser(record)}
+              style={{ background: '#52c41a', border: 'none', color: '#fff' }}
+            />
+          </Tooltip>
           <Tooltip title="Chỉnh sửa">
             <Button
               shape="circle"
@@ -313,4 +320,4 @@ const UserList: React.FC = () => {
   );
 };
 
-export default UserList; 
+export default UserList;
