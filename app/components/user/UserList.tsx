@@ -19,7 +19,7 @@ const UserList: React.FC = () => {
     try {
       setLoading(true);
       const data = await userService.getAllUsers();
-      setUsers(data);
+      setUsers(Array.isArray(data) ? data : (data?.data || []));
     } catch (error) {
       message.error('Failed to fetch users');
     } finally {
@@ -94,7 +94,7 @@ const UserList: React.FC = () => {
 
   const columns: ColumnsType<User> = [
     {
-      title: 'Avatar',
+      title: 'Ảnh',
       dataIndex: 'avatarUrl',
       key: 'avatar',
       render: (avatarUrl: string) => (
@@ -107,7 +107,7 @@ const UserList: React.FC = () => {
       ),
     },
     {
-      title: 'Name',
+      title: 'Họ và tên',
       dataIndex: 'fullName',
       key: 'name',
       render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>,
@@ -118,31 +118,31 @@ const UserList: React.FC = () => {
       key: 'email',
     },
     {
-      title: 'Phone',
+      title: 'Số điện thoại',
       dataIndex: 'numberPhone',
       key: 'phone',
     },
     {
-      title: 'Workplace',
+      title: 'Nơi làm việc',
       dataIndex: 'workplace',
       key: 'workplace',
     },
     {
-      title: 'Roles',
+      title: 'Vai trò',
       dataIndex: 'roles',
       key: 'roles',
       render: (roles: string[]) => (
         <Space>
           {roles.map((role) => (
             <Tag color={role === 'Admin' ? 'red' : role === 'Manager' ? 'blue' : 'green'} key={role} style={{ borderRadius: 8, fontWeight: 500 }}>
-              {role}
+              {role === 'Admin' ? 'Quản trị viên' : role === 'Manager' ? 'Quản lý' : 'Nhân viên'}
             </Tag>
           ))}
         </Space>
       ),
     },
     {
-      title: 'Status',
+      title: 'Tình trạng hôn nhân',
       dataIndex: 'maritalStatus',
       key: 'status',
       render: (status: string) => (
@@ -152,44 +152,31 @@ const UserList: React.FC = () => {
       ),
     },
     {
-      title: 'Action',
+      title: 'Thao tác',
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <Tooltip title="View Info">
+          <Tooltip title="Chỉnh sửa">
             <Button
-              shape="round"
-              icon={<EyeOutlined />}
-              onClick={() => handleViewUser(record)}
-              style={{ background: '#1890ff', border: 'none', color: '#fff' }}
-            />
-          </Tooltip>
-          <Tooltip title="Edit">
-            <Button
-              shape="round"
-              type="primary"
+              shape="circle"
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
-              style={{ background: '#001529', border: 'none' }}
-            >
-              Edit
-            </Button>
+              style={{ background: '#1677ff', border: 'none', color: '#fff' }}
+            />
           </Tooltip>
           <Popconfirm
-            title="Are you sure to delete this user?"
+            title="Bạn có chắc chắn muốn xóa người dùng này?"
             onConfirm={() => handleDelete(record.id)}
-            okText="Yes"
-            cancelText="No"
+            okText="Đồng ý"
+            cancelText="Hủy"
           >
-            <Tooltip title="Delete">
+            <Tooltip title="Xóa">
               <Button
-                shape="round"
+                shape="circle"
                 danger
                 icon={<DeleteOutlined />}
                 style={{ background: '#ff4d4f', border: 'none', color: '#fff' }}
-              >
-                Delete
-              </Button>
+              />
             </Tooltip>
           </Popconfirm>
         </Space>
@@ -212,7 +199,7 @@ const UserList: React.FC = () => {
         bodyStyle={{ padding: 32 }}
       >
         <div className="flex justify-between items-center mb-8">
-          <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>User Management</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>Quản lý nhân sự</h1>
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -221,10 +208,10 @@ const UserList: React.FC = () => {
             onClick={handleCreate}
             style={{ fontWeight: 600, background: 'linear-gradient(90deg, #1677ff 0%, #69c0ff 100%)', border: 'none' }}
           >
-            + Create User
+            Thêm nhân sự
           </Button>
         </div>
-        <Spin spinning={loading} tip="Loading users...">
+        <Spin spinning={loading} tip="Đang tải dữ liệu...">
           <Table
             columns={columns}
             dataSource={users}
@@ -232,30 +219,15 @@ const UserList: React.FC = () => {
             pagination={{
               pageSize: 10,
               showSizeChanger: true,
-              showTotal: (total) => `Total ${total} users`,
+              showTotal: (total) => `Tổng số ${total} nhân sự`,
             }}
             locale={{
-              emptyText: <Empty description="No users found" imageStyle={{ height: 60 }} />,
+              emptyText: <Empty description="Không có nhân sự nào" imageStyle={{ height: 60 }} />,
             }}
             style={{ borderRadius: 12, overflow: 'hidden' }}
             size="middle"
           />
         </Spin>
-        <Modal
-          title={editingUser ? 'Edit User' : 'Create User'}
-          open={isModalVisible}
-          onCancel={handleModalClose}
-          footer={null}
-          width={800}
-          style={{ borderRadius: 16 }}
-          bodyStyle={{ padding: 32 }}
-        >
-          <UserForm
-            initialValues={editingUser}
-            onSubmit={handleFormSubmit}
-            onCancel={handleModalClose}
-          />
-        </Modal>
         <Modal
           title="Thông tin chi tiết người dùng"
           open={userDetailVisible}
@@ -320,6 +292,21 @@ const UserList: React.FC = () => {
               <p>Không có dữ liệu.</p>
             )}
           </Spin>
+        </Modal>
+        <Modal
+          title={editingUser ? 'Chỉnh sửa nhân sự' : 'Thêm nhân sự'}
+          open={isModalVisible}
+          onCancel={handleModalClose}
+          footer={null}
+          width={800}
+          style={{ borderRadius: 16 }}
+          bodyStyle={{ padding: 32 }}
+        >
+          <UserForm
+            initialValues={editingUser}
+            onSubmit={handleFormSubmit}
+            onCancel={handleModalClose}
+          />
         </Modal>
       </Card>
     </div>

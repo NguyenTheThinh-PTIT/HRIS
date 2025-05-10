@@ -480,6 +480,58 @@ const UserManagement: React.FC = () => {
           >
             <Input />
           </Form.Item>
+          <Form.List name="listUserTeamDTO">
+            {(fields, { add, remove }) => (
+              <>
+                <label><b>Đội nhóm</b></label>
+                {fields.map(({ key, name, ...restField }) => (
+                  <div key={key} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'teamId']}
+                      rules={[{ required: true, message: 'Chọn team!' }]}
+                    >
+                      <Input placeholder="ID Team" />
+                    </Form.Item>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'jobDetail']}
+                      rules={[{ required: true, message: 'Nhập công việc!' }]}
+                    >
+                      <Input placeholder="Công việc" />
+                    </Form.Item>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'roleTeam']}
+                      rules={[{ required: true, message: 'Nhập vai trò!' }]}
+                    >
+                      <Input placeholder="Vai trò" />
+                    </Form.Item>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'status']}
+                      rules={[{ required: true, message: 'Nhập trạng thái!' }]}
+                    >
+                      <Input placeholder="Trạng thái" />
+                    </Form.Item>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'startDate']}
+                      rules={[{ required: true, message: 'Chọn ngày bắt đầu!' }]}
+                    >
+                      <DatePicker placeholder="Ngày bắt đầu" />
+                    </Form.Item>
+                    <Button danger onClick={() => remove(name)}>Xóa</Button>
+                  </div>
+                ))}
+                <Form.Item>
+                  <Button type="dashed" onClick={() => add()} block>
+                    Thêm đội nhóm
+                  </Button>
+                </Form.Item>
+              </>
+            )}
+          </Form.List>
           <Form.Item label="Avatar">
             <Upload
               name="file"

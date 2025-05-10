@@ -1,217 +1,74 @@
-import React, { useEffect, useState } from 'react';
-import { Card, Typography, Table, Tabs, Tag, Spin, Empty, Avatar, DatePicker, Button } from 'antd';
-import { TrophyOutlined, HistoryOutlined, CalendarOutlined, UserOutlined } from '@ant-design/icons';
-import dayjs, { Dayjs } from 'dayjs';
-import { getScoreOfMonth, getHistoryCalculateScore, getRankOfLastMonth } from '~/services/scoreService';
-import type { ScoreOfMonth, HistoryRecord, RankRecord } from '~/services/scoreService';
+import React from 'react';
+import { Typography, Card, Row, Col, Statistic } from 'antd';
+import { UserOutlined, TeamOutlined, CheckSquareOutlined, TrophyOutlined } from '@ant-design/icons';
+import '~/styles/dashboard.css';
 
-const { Title, Text } = Typography;
-const { TabPane } = Tabs;
-const { RangePicker } = DatePicker;
+const { Title } = Typography;
 
 export default function DashboardHome() {
-  const [monthlyScores, setMonthlyScores] = useState<ScoreOfMonth[]>([]);
-  const [scoreHistory, setScoreHistory] = useState<HistoryRecord[]>([]);
-  const [rankingList, setRankingList] = useState<RankRecord[]>([]);
-  const [loadingScores, setLoadingScores] = useState(false);
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [loadingRanking, setLoadingRanking] = useState(false);
-  const [historyDateRange, setHistoryDateRange] = useState<[Dayjs, Dayjs]>([
-    dayjs().subtract(30, 'days'),
-    dayjs()
-  ]);
-
-  // Lấy điểm số theo tháng
-  useEffect(() => {
-    setLoadingScores(true);
-    getScoreOfMonth()
-      .then((data) => setMonthlyScores(data))
-      .finally(() => setLoadingScores(false));
-  }, []);
-
-  // Lấy bảng xếp hạng tháng trước
-  useEffect(() => {
-    setLoadingRanking(true);
-    getRankOfLastMonth()
-      .then((res) => setRankingList(res.data))
-      .finally(() => setLoadingRanking(false));
-  }, []);
-
-  // Lấy lịch sử cộng/trừ điểm
-  useEffect(() => {
-    if (!historyDateRange[0] || !historyDateRange[1]) return;
-    setLoadingHistory(true);
-    getHistoryCalculateScore(
-      historyDateRange[0].format('YYYY-MM-DD'),
-      historyDateRange[1].format('YYYY-MM-DD')
-    )
-      .then((res) => setScoreHistory(res.data))
-      .finally(() => setLoadingHistory(false));
-  }, [historyDateRange]);
-
-  // Cột cho bảng điểm số theo tháng
-  const scoreColumns = [
-    {
-      title: 'Tháng',
-      dataIndex: 'month',
-      key: 'month',
-      render: (month: string) => dayjs(month).isValid() ? dayjs(month).format('MM/YYYY') : month,
-    },
-    {
-      title: 'Điểm tháng',
-      dataIndex: 'scoreMonth',
-      key: 'scoreMonth',
-      render: (score: number) => (
-        <span style={{ color: score >= 90 ? '#52c41a' : score >= 70 ? '#faad14' : '#ff4d4f', fontWeight: 600 }}>{score}</span>
-      ),
-    },
-    {
-      title: 'Ngày tạo',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      render: (date: string) => dayjs(date).format('DD/MM/YYYY HH:mm'),
-    },
-    {
-      title: 'Ngày cập nhật',
-      dataIndex: 'updatedAt',
-      key: 'updatedAt',
-      render: (date: string) => dayjs(date).format('DD/MM/YYYY HH:mm'),
-    },
-  ];
-
-  // Cột cho bảng lịch sử cộng/trừ điểm
-  const historyColumns = [
-    {
-      title: 'Thời gian',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      render: (date: string) => dayjs(date).format('DD/MM/YYYY HH:mm'),
-    },
-    {
-      title: 'Điểm cộng',
-      dataIndex: 'plusScore',
-      key: 'plusScore',
-      render: (score: number) => <Text style={{ color: '#52c41a' }}>{score > 0 ? `+${score}` : 0}</Text>,
-    },
-    {
-      title: 'Điểm trừ',
-      dataIndex: 'minusScore',
-      key: 'minusScore',
-      render: (score: number) => <Text style={{ color: '#ff4d4f' }}>{score > 0 ? `-${score}` : 0}</Text>,
-    },
-    {
-      title: 'Lý do',
-      dataIndex: 'reason',
-      key: 'reason',
-      ellipsis: true,
-    },
-  ];
-
-  // Cột cho bảng xếp hạng tháng trước
-  const rankingColumns = [
-    {
-      title: 'Thứ hạng',
-      dataIndex: 'rank',
-      key: 'rank',
-      render: (_: any, __: any, idx: number) => (
-        <Tag color={idx === 0 ? '#52c41a' : idx === 1 ? '#faad14' : idx === 2 ? '#ff4d4f' : '#1890ff'}>#{idx + 1}</Tag>
-      ),
-    },
-    {
-      title: 'Tháng',
-      dataIndex: 'month',
-      key: 'month',
-      render: (month: string) => dayjs(month).isValid() ? dayjs(month).format('MM/YYYY') : month,
-    },
-    {
-      title: 'Điểm',
-      dataIndex: 'scoreMonth',
-      key: 'scoreMonth',
-      render: (score: number) => (
-        <span style={{ color: score >= 90 ? '#52c41a' : score >= 70 ? '#faad14' : '#ff4d4f', fontWeight: 600 }}>{score}</span>
-      ),
-    },
-    {
-      title: 'Thành viên',
-      dataIndex: 'user',
-      key: 'user',
-      render: (user: any) => (
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Avatar src={user.avatarUrl} icon={<UserOutlined />} style={{ marginRight: 8 }} />
-          <span>{user.fullName}</span>
-        </div>
-      ),
-    },
-    {
-      title: 'Email',
-      dataIndex: ['user', 'email'],
-      key: 'email',
-      render: (_: any, record: RankRecord) => (typeof record.user === 'object' && 'email' in record.user && record.user.email ? record.user.email : '-'),
-    },
-  ];
-
   return (
     <div className="dashboard-container">
-      <Title level={3} style={{ marginBottom: 24 }}>Trang chủ - Hệ thống điểm số & xếp hạng</Title>
-      <Card style={{ borderRadius: 12 }}>
-        <Tabs defaultActiveKey="scores">
-          <TabPane tab={<span><CalendarOutlined /> Điểm số theo tháng</span>} key="scores">
-            <Spin spinning={loadingScores}>
-              {monthlyScores?.length > 0 ? (
-                <Table
-                  dataSource={monthlyScores}
-                  columns={scoreColumns}
-                  rowKey="id"
-                  pagination={false}
-                />
-              ) : (
-                <Empty description="Chưa có dữ liệu điểm số tháng" />
-              )}
-            </Spin>
-          </TabPane>
-          <TabPane tab={<span><HistoryOutlined /> Lịch sử cộng/trừ điểm</span>} key="history">
-            <div style={{ marginBottom: 16 }}>
-              <RangePicker
-                value={historyDateRange}
-                onChange={(dates) => dates && setHistoryDateRange(dates as [Dayjs, Dayjs])}
-                style={{ marginRight: 16 }}
-                allowClear={false}
-              />
-              <Button
-                type="primary"
-                onClick={() => setHistoryDateRange([dayjs().subtract(30, 'days'), dayjs()])}
-              >
-                30 ngày gần đây
-              </Button>
-            </div>
-            <Spin spinning={loadingHistory}>
-              {scoreHistory?.length > 0 ? (
-                <Table
-                  dataSource={scoreHistory}
-                  columns={historyColumns}
-                  rowKey={(record, idx) => record && record.createdAt ? record.createdAt : String(idx)}
-                  pagination={{ pageSize: 8 }}
-                />
-              ) : (
-                <Empty description="Không tìm thấy lịch sử trong khoảng thời gian này" />
-              )}
-            </Spin>
-          </TabPane>
-          <TabPane tab={<span><TrophyOutlined /> Bảng xếp hạng tháng trước</span>} key="ranking">
-            <Spin spinning={loadingRanking}>
-              {rankingList?.length > 0 ? (
-                <Table
-                  dataSource={rankingList}
-                  columns={rankingColumns}
-                  rowKey="id"
-                  pagination={false}
-                />
-              ) : (
-                <Empty description="Chưa có dữ liệu xếp hạng" />
-              )}
-            </Spin>
-          </TabPane>
-        </Tabs>
+      <Title level={3} style={{ marginBottom: 24 }}>Chào mừng đến với Hệ thống Quản lý Công việc</Title>
+      
+      <Row gutter={[24, 24]}>
+        <Col xs={24} sm={12} lg={6}>
+          <Card className="welcome-card">
+            <Statistic
+              title="Tổng số nhân sự"
+              value={150}
+              prefix={<UserOutlined />}
+              valueStyle={{ color: '#13203B' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card className="welcome-card">
+            <Statistic
+              title="Đội nhóm"
+              value={12}
+              prefix={<TeamOutlined />}
+              valueStyle={{ color: '#13203B' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card className="welcome-card">
+            <Statistic
+              title="Công việc đang thực hiện"
+              value={45}
+              prefix={<CheckSquareOutlined />}
+              valueStyle={{ color: '#13203B' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card className="welcome-card">
+            <Statistic
+              title="Thành tích"
+              value={28}
+              prefix={<TrophyOutlined />}
+              valueStyle={{ color: '#13203B' }}
+            />
+          </Card>
+        </Col>
+      </Row>
+
+      <Card className="welcome-message" style={{ marginTop: 24 }}>
+        <div className="welcome-content">
+          <h2>Hệ thống Quản lý Công việc</h2>
+          <p>
+            Chào mừng bạn đến với hệ thống quản lý công việc của chúng tôi. Đây là nơi bạn có thể:
+          </p>
+          <ul>
+            <li>Quản lý và theo dõi công việc của đội nhóm</li>
+            <li>Xem và cập nhật thành tích của bản thân</li>
+            <li>Tham gia vào các dự án và nhiệm vụ</li>
+            <li>Kết nối với đồng nghiệp và đội nhóm</li>
+          </ul>
+          <p>
+            Hãy bắt đầu bằng cách khám phá các tính năng của hệ thống thông qua menu bên trái.
+          </p>
+        </div>
       </Card>
     </div>
   );

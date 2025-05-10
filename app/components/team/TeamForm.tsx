@@ -33,19 +33,19 @@ const TeamForm: React.FC<TeamFormProps> = ({
     >
       <Form.Item
         name="name"
-        label="Team Name"
-        rules={[{ required: true, message: 'Please enter team name' }]}
+        label="Tên nhóm"
+        rules={[{ required: true, message: 'Vui lòng nhập tên nhóm' }]}
       >
-        <Input placeholder="Enter team name" />
+        <Input placeholder="Nhập tên nhóm" />
       </Form.Item>
 
       <Form.Item
         name="description"
-        label="Description"
-        rules={[{ required: true, message: 'Please enter team description' }]}
+        label="Mô tả"
+        rules={[{ required: true, message: 'Vui lòng nhập mô tả nhóm' }]}
       >
         <Input.TextArea
-          placeholder="Enter team description"
+          placeholder="Nhập mô tả nhóm"
           rows={4}
           showCount
           maxLength={500}
@@ -54,9 +54,9 @@ const TeamForm: React.FC<TeamFormProps> = ({
 
       <Form.Item className="mb-0 text-right">
         <Space>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>Hủy</Button>
           <Button type="primary" htmlType="submit">
-            {initialValues ? 'Update' : 'Create'}
+            {initialValues ? 'Cập nhật' : 'Tạo mới'}
           </Button>
         </Space>
       </Form.Item>

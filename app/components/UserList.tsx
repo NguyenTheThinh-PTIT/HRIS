@@ -125,7 +125,6 @@ const UserList: React.FC = () => {
 
   // Xử lý thêm người dùng mới
   const handleAddNewUser = () => {
-    // Xử lý thêm người dùng mới, có thể hiển thị modal form đăng ký
     message.info('Chức năng thêm người dùng mới sẽ được triển khai sau');
     setIsAddMenuVisible(false);
   };
@@ -178,7 +177,7 @@ const UserList: React.FC = () => {
   // Định nghĩa cột cho table
   const columns = [
     {
-      title: 'Avatar',
+      title: 'Ảnh',
       dataIndex: 'avatarUrl',
       key: 'avatar',
       render: (avatarUrl: string) => (
@@ -196,7 +195,8 @@ const UserList: React.FC = () => {
       key: 'id',
       render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
-    {      title: 'Họ và tên',
+    {
+      title: 'Họ và tên',
       dataIndex: 'name',
       key: 'name',
       render: (text: string, record: UserData) => (
@@ -231,12 +231,13 @@ const UserList: React.FC = () => {
               key={role} 
               style={{ borderRadius: 8, fontWeight: 500 }}
             >
-              {role}
+              {role === 'Admin' ? 'Quản trị viên' : role === 'Manager' ? 'Quản lý' : 'Nhân viên'}
             </Tag>
           ))}
         </Space>
       ),
-    },    {
+    },
+    {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
@@ -268,8 +269,9 @@ const UserList: React.FC = () => {
             title="Thêm vào đội nhóm"
             style={{ background: '#52c41a', border: 'none' }}
             onClick={() => handleAddUserToTeam(record)}
-          />          <Popconfirm
-            title="Bạn có chắc chắn muốn vô hiệu hóa nhân sự này?"
+          />
+          <Popconfirm
+            title="Vô hiệu hóa nhân sự"
             description={record.isDelete === 1 ? "Người dùng này đã bị vô hiệu hóa" : "Thao tác này sẽ vô hiệu hóa người dùng"}
             onConfirm={() => handleDeleteUser(record.id)}
             okText="Đồng ý"
@@ -280,12 +282,11 @@ const UserList: React.FC = () => {
               type="primary"
               danger
               icon={<DeleteOutlined />}
+              shape="circle"
               style={{ backgroundColor: '#ff4d4f', border: 'none' }}
               title="Vô hiệu hóa"
               disabled={record.isDelete === 1}
-            >
-              Xóa
-            </Button>
+            />
           </Popconfirm>
         </Space>
       ),
@@ -314,8 +315,8 @@ const UserList: React.FC = () => {
         <div className="flex justify-between items-center mb-8">
           <Title level={2} style={{ margin: 0 }}>Quản lý nhân sự</Title>
           <Space>
-            <Button icon={<FilterOutlined />}>Thêm bộ lọc</Button>
-            <Button icon={<FileExcelOutlined />}>Xuất excel</Button>
+            <Button icon={<FilterOutlined />} title="Thêm bộ lọc" />
+            <Button icon={<FileExcelOutlined />} title="Xuất excel" />
             <Dropdown overlay={addMenu} trigger={['click']}>
               <Button
                 type="primary"
@@ -352,7 +353,7 @@ const UserList: React.FC = () => {
           <Radio.Button value="member">Thành viên</Radio.Button>
         </Radio.Group>
 
-        <Spin spinning={loading} tip="Đang tải dữ liệu...">
+        <Spin spinning={loading}>
           <Table 
             columns={columns} 
             dataSource={filteredUsers}

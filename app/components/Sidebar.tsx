@@ -36,7 +36,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed }) => {
     {
       key: '/dashboard/projects',
       icon: <ProjectOutlined />,
-      label: <Link to="/dashboard/projects">Dự án</Link>,
+      label: <Link to="/dashboard/projects">Thành tích</Link>,
     },
     {
       key: '/dashboard/tasks',

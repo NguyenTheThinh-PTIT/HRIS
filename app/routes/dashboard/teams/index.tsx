@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Table, Input, Button, Space, Modal, Popconfirm, message, Tabs, Tag, Select, Form, DatePicker, Drawer } from "antd";
+import { Table, Input, Button, Space, Modal, Popconfirm, message, Tabs, Tag, Select, Form, DatePicker, Drawer, Tooltip } from "antd";
 import { 
   SearchOutlined, 
   PlusOutlined, 
@@ -83,13 +83,7 @@ export default function TeamsManage() {
     // Team Columns
     const teamColumns: TableProps<TeamData>['columns'] = [
         {
-            title: 'Mã phòng ban',
-            dataIndex: 'key',
-            key: 'key',
-            render: (text) => <a onClick={() => handleTeamClick(text)}>{text}</a>,
-        },
-        {
-            title: 'Phòng ban',
+            title: 'Tên',
             dataIndex: 'name',
             key: 'name',
             render: (text) => <a onClick={() => handleTeamNameClick(text)}>{text}</a>,
@@ -105,7 +99,7 @@ export default function TeamsManage() {
             key: 'status',
             render: (_, { status }) => (
                 <Tag color={status === 'active' ? 'green' : 'red'}>
-                    {status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'}
+                    {status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                 </Tag>
             ),
         },
@@ -114,35 +108,24 @@ export default function TeamsManage() {
             key: 'action',
             render: (_, record) => (
                 <Space>
-                    <Button 
-                        icon={<TeamOutlined />} 
-                        type="link" 
-                        onClick={() => handleViewMembers(record.key)}
-                    >
-                        Thành viên
-                    </Button>
-                    <Button 
-                        icon={<EditOutlined />} 
-                        type="link" 
-                        onClick={() => showEditModal(record)}
-                    >
-                        Chỉnh sửa
-                    </Button>
-                    <Popconfirm
-                        title="Xóa đội nhóm"
-                        description="Bạn có chắc chắn muốn xóa đội nhóm này không?"
-                        onConfirm={() => handleDeleteTeam(record.key, record.name)}
-                        okText="Xóa"
-                        cancelText="Hủy"
-                    >
-                        <Button 
-                            danger 
-                            type="link" 
-                            icon={<DeleteOutlined />}
-                        >
-                            Xóa
-                        </Button>
-                    </Popconfirm>
+                    <Tooltip title="Chỉnh sửa">
+                      <Button 
+                          icon={<EditOutlined />} 
+                          type="primary" 
+                          shape="circle"
+                          onClick={() => showEditModal(record)}
+                          style={{ background: '#1677ff', border: 'none', color: '#fff' }}
+                      />
+                    </Tooltip>
+                    <Tooltip title="Thành viên">
+                      <Button 
+                          icon={<TeamOutlined />} 
+                          type="default" 
+                          shape="circle"
+                          onClick={() => handleViewMembers(record.key)}
+                          style={{ background: '#e6f4ff', border: 'none', color: '#1677ff' }}
+                      />
+                    </Tooltip>
                 </Space>
             ),
         },
@@ -186,7 +169,7 @@ export default function TeamsManage() {
             key: 'role',
             render: (role) => (
                 <Tag color={role === 'Leader' ? 'blue' : role === 'Member' ? 'green' : 'orange'}>
-                    {role}
+                    {role === 'Leader' ? 'Trưởng nhóm' : role === 'Member' ? 'Thành viên' : 'Thực tập sinh'}
                 </Tag>
             ),
         },
@@ -211,9 +194,9 @@ export default function TeamsManage() {
                         icon={<UserSwitchOutlined />} 
                         type="link" 
                         onClick={() => showRoleUpdateModal(record)}
-                    >
-                        Đổi vai trò
-                    </Button>                    <Popconfirm
+                        title="Đổi vai trò"
+                    />
+                    <Popconfirm
                         title="Xóa thành viên"
                         description="Bạn có chắc chắn muốn xóa thành viên này khỏi đội nhóm không?"
                         onConfirm={() => handleRemoveMember(record)}
@@ -222,12 +205,10 @@ export default function TeamsManage() {
                     >
                         <Button 
                             danger
-                            type="primary"
+                            type="link"
                             icon={<DeleteOutlined />}
-                            style={{ backgroundColor: '#ff4d4f', border: 'none' }}
-                        >
-                            Xóa
-                        </Button>
+                            title="Xóa"
+                        />
                     </Popconfirm>
                 </Space>
             ),
@@ -275,7 +256,7 @@ export default function TeamsManage() {
                 setUserOptions(options);
             }
         } catch (error) {
-            console.error('Error loading users:', error);
+            console.error('Lỗi khi tải danh sách người dùng:', error);
             message.error('Không thể tải danh sách người dùng');
         } finally {
             setUsersLoading(false);
@@ -641,6 +622,8 @@ export default function TeamsManage() {
                 onCancel={closeRoleUpdateModal}
                 onOk={handleUpdateRole}
                 confirmLoading={teamMembersLoading}
+                okText="Cập nhật"
+                cancelText="Hủy"
             >
                 {selectedMember && (
                     <Form form={roleUpdateForm} layout="vertical">

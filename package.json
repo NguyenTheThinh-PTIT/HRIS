@@ -25,6 +25,7 @@
     "react-router-dom": "^6.22.1",
     "redux-persist": "^6.0.0",
     "sockjs-client": "^1.6.1",
+    "uuid": "^11.1.0",
     "zod": "^3.22.4"
   },
   "devDependencies": {
@@ -33,6 +34,7 @@
     "@types/react": "^18.3.21",
     "@types/react-dom": "^18.3.7",
     "@types/sockjs-client": "^1.5.4",
+    "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.17",
     "postcss": "^8.4.35",

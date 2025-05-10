@@ -96,117 +96,117 @@ const UserForm: React.FC<UserFormProps> = ({
       <div className="grid grid-cols-2 gap-4">
         <Form.Item
           name="fullName"
-          label="Full Name"
-          rules={[{ required: true, message: 'Please enter full name' }]}
+          label="Họ và tên"
+          rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
         >
-          <Input placeholder="Enter full name" />
+          <Input placeholder="Nhập họ và tên" />
         </Form.Item>
 
         <Form.Item
           name="email"
           label="Email"
           rules={[
-            { required: true, message: 'Please enter email' },
-            { type: 'email', message: 'Please enter a valid email' },
+            { required: true, message: 'Vui lòng nhập email' },
+            { type: 'email', message: 'Vui lòng nhập email hợp lệ' },
           ]}
         >
-          <Input placeholder="Enter email" />
+          <Input placeholder="Nhập email" />
         </Form.Item>
 
         <Form.Item
           name="numberPhone"
-          label="Phone Number"
-          rules={[{ required: true, message: 'Please enter phone number' }]}
+          label="Số điện thoại"
+          rules={[{ required: true, message: 'Vui lòng nhập số điện thoại' }]}
         >
-          <Input placeholder="Enter phone number" />
+          <Input placeholder="Nhập số điện thoại" />
         </Form.Item>
 
         <Form.Item
           name="birthDate"
-          label="Birth Date"
-          rules={[{ required: true, message: 'Please select birth date' }]}
+          label="Ngày sinh"
+          rules={[{ required: true, message: 'Vui lòng chọn ngày sinh' }]}
         >
           <DatePicker style={{ width: '100%' }} />
         </Form.Item>
 
         <Form.Item
           name="sex"
-          label="Gender"
-          rules={[{ required: true, message: 'Please select gender' }]}
+          label="Giới tính"
+          rules={[{ required: true, message: 'Vui lòng chọn giới tính' }]}
         >
           <Select
-            placeholder="Select gender"
+            placeholder="Chọn giới tính"
             options={[
-              { value: 'Male', label: 'Male' },
-              { value: 'Female', label: 'Female' },
-              { value: 'Other', label: 'Other' },
+              { value: 'Male', label: 'Nam' },
+              { value: 'Female', label: 'Nữ' },
+              { value: 'Other', label: 'Khác' },
             ]}
           />
         </Form.Item>
 
         <Form.Item
           name="workplace"
-          label="Workplace"
-          rules={[{ required: true, message: 'Please enter workplace' }]}
+          label="Nơi làm việc"
+          rules={[{ required: true, message: 'Vui lòng nhập nơi làm việc' }]}
         >
-          <Input placeholder="Enter workplace" />
+          <Input placeholder="Nhập nơi làm việc" />
         </Form.Item>
 
         <Form.Item
           name="maritalStatus"
-          label="Marital Status"
-          rules={[{ required: true, message: 'Please select marital status' }]}
+          label="Tình trạng hôn nhân"
+          rules={[{ required: true, message: 'Vui lòng chọn tình trạng hôn nhân' }]}
         >
           <Select
-            placeholder="Select marital status"
+            placeholder="Chọn tình trạng hôn nhân"
             options={[
-              { value: 'Single', label: 'Single' },
-              { value: 'Married', label: 'Married' },
-              { value: 'Divorced', label: 'Divorced' },
-              { value: 'Widowed', label: 'Widowed' },
+              { value: 'Single', label: 'Độc thân' },
+              { value: 'Married', label: 'Đã kết hôn' },
+              { value: 'Divorced', label: 'Ly hôn' },
+              { value: 'Widowed', label: 'Góa' },
             ]}
           />
         </Form.Item>
 
         <Form.Item
           name="nation"
-          label="Nationality"
-          rules={[{ required: true, message: 'Please enter nationality' }]}
+          label="Dân tộc"
+          rules={[{ required: true, message: 'Vui lòng nhập dân tộc' }]}
         >
-          <Input placeholder="Enter nationality" />
+          <Input placeholder="Nhập dân tộc" />
         </Form.Item>
 
         <Form.Item
           name="religion"
-          label="Religion"
-          rules={[{ required: true, message: 'Please enter religion' }]}
+          label="Tôn giáo"
+          rules={[{ required: true, message: 'Vui lòng nhập tôn giáo' }]}
         >
-          <Input placeholder="Enter religion" />
+          <Input placeholder="Nhập tôn giáo" />
         </Form.Item>
 
         <Form.Item
           name="originalPlace"
-          label="Original Place"
-          rules={[{ required: true, message: 'Please enter original place' }]}
+          label="Nguyên quán"
+          rules={[{ required: true, message: 'Vui lòng nhập nguyên quán' }]}
         >
-          <Input placeholder="Enter original place" />
+          <Input placeholder="Nhập nguyên quán" />
         </Form.Item>
 
         <Form.Item
           name="currentResidence"
-          label="Current Residence"
-          rules={[{ required: true, message: 'Please enter current residence' }]}
+          label="Nơi ở hiện tại"
+          rules={[{ required: true, message: 'Vui lòng nhập nơi ở hiện tại' }]}
         >
-          <Input placeholder="Enter current residence" />
+          <Input placeholder="Nhập nơi ở hiện tại" />
         </Form.Item>
 
         <Form.Item
           name="interest"
-          label="Interests"
-          rules={[{ required: true, message: 'Please enter interests' }]}
+          label="Sở thích"
+          rules={[{ required: true, message: 'Vui lòng nhập sở thích' }]}
         >
           <Input.TextArea
-            placeholder="Enter interests"
+            placeholder="Nhập sở thích"
             rows={2}
             showCount
             maxLength={200}
@@ -215,24 +215,24 @@ const UserForm: React.FC<UserFormProps> = ({
 
         <Form.Item
           name="favoriteColor"
-          label="Favorite Color"
+          label="Màu yêu thích"
         >
-          <Input placeholder="Enter favorite color" />
+          <Input placeholder="Nhập màu yêu thích" />
         </Form.Item>
 
         <Form.Item
           name="favoriteFood"
-          label="Favorite Food"
+          label="Món ăn yêu thích"
         >
-          <Input placeholder="Enter favorite food" />
+          <Input placeholder="Nhập món ăn yêu thích" />
         </Form.Item>
       </div>
 
       <Form.Item className="mb-0 text-right">
         <Space>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>Hủy</Button>
           <Button type="primary" htmlType="submit">
-            {initialValues ? 'Update' : 'Create'}
+            {initialValues ? 'Cập nhật' : 'Tạo mới'}
           </Button>
         </Space>
       </Form.Item>
