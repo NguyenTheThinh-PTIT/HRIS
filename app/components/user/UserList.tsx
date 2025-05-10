@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Table, Button, Space, Tag, Modal, message, Avatar, Card, Tooltip, Popconfirm, Empty, Spin } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, UserOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import userService from '../../services/userService';
 import type { User } from '../../services/userService';
@@ -11,6 +11,9 @@ const UserList: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [userDetail, setUserDetail] = useState<any>(null);
+  const [userDetailVisible, setUserDetailVisible] = useState(false);
+  const [userDetailLoading, setUserDetailLoading] = useState(false);
 
   const fetchUsers = async () => {
     try {
@@ -66,6 +69,26 @@ const UserList: React.FC = () => {
       fetchUsers();
     } catch (error) {
       message.error('Operation failed');
+    }
+  };
+
+  const handleViewUser = async (user: User) => {
+    setUserDetailVisible(true);
+    setUserDetailLoading(true);
+    try {
+      const res = await fetch(`http://localhost:8080/user/display/info_by_id/${user.id}`, {
+        headers: {
+          // Nếu cần token:
+          // 'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await res.json();
+      setUserDetail(data);
+    } catch (error) {
+      message.error('Không thể lấy thông tin chi tiết user');
+      setUserDetail(null);
+    } finally {
+      setUserDetailLoading(false);
     }
   };
 
@@ -133,6 +156,14 @@ const UserList: React.FC = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
+          <Tooltip title="View Info">
+            <Button
+              shape="round"
+              icon={<EyeOutlined />}
+              onClick={() => handleViewUser(record)}
+              style={{ background: '#1890ff', border: 'none', color: '#fff' }}
+            />
+          </Tooltip>
           <Tooltip title="Edit">
             <Button
               shape="round"
@@ -165,6 +196,13 @@ const UserList: React.FC = () => {
       ),
     },
   ];
+
+  const InfoRow = ({ label, value }: { label: string, value: any }) => (
+    <div style={{ display: 'flex', marginBottom: 8 }}>
+      <span style={{ minWidth: 110, color: '#888', fontWeight: 500 }}>{label}:</span>
+      <span style={{ fontWeight: 500, color: '#222', marginLeft: 8 }}>{value}</span>
+    </div>
+  );
 
   return (
     <div className="p-6" style={{ background: '#f5f7fa', minHeight: '100vh' }}>
@@ -217,6 +255,71 @@ const UserList: React.FC = () => {
             onSubmit={handleFormSubmit}
             onCancel={handleModalClose}
           />
+        </Modal>
+        <Modal
+          title="Thông tin chi tiết người dùng"
+          open={userDetailVisible}
+          onCancel={() => setUserDetailVisible(false)}
+          footer={null}
+          width={600}
+          style={{ borderRadius: 16 }}
+        >
+          <Spin spinning={userDetailLoading}>
+            {userDetail ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 12 }}>
+                <Avatar
+                  src={userDetail.avatarUrl}
+                  size={100}
+                  style={{ marginBottom: 16, border: '2px solid #e6e6e6' }}
+                />
+                <h2 style={{ marginBottom: 4, fontWeight: 700 }}>{userDetail.fullName}</h2>
+                <span style={{ color: '#888', marginBottom: 16 }}>{userDetail.username}</span>
+                <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'center' }}>
+                  <div style={{ flex: '1 1 220px', minWidth: 200 }}>
+                    <InfoRow label="Email" value={userDetail.email} />
+                    <InfoRow label="Mã sinh viên" value={userDetail.studentCode || '-'} />
+                    <InfoRow label="Ngày sinh" value={userDetail.birthDate} />
+                    <InfoRow label="Giới tính" value={userDetail.sex} />
+                    <InfoRow label="Số điện thoại" value={userDetail.numberPhone} />
+                    <InfoRow label="Nơi làm việc" value={userDetail.workplace} />
+                    <InfoRow label="Tình trạng hôn nhân" value={userDetail.maritalStatus} />
+                  </div>
+                  <div style={{ flex: '1 1 220px', minWidth: 200 }}>
+                    <InfoRow label="Dân tộc" value={userDetail.nation} />
+                    <InfoRow label="Tôn giáo" value={userDetail.religion} />
+                    <InfoRow label="Quê quán" value={userDetail.originalPlace} />
+                    <InfoRow label="Nơi ở hiện tại" value={userDetail.currentResidence} />
+                    <InfoRow label="Sở thích" value={userDetail.interest} />
+                    <InfoRow label="Màu yêu thích" value={userDetail.favoriteColor} />
+                    <InfoRow label="Món ăn yêu thích" value={userDetail.favoriteFood} />
+                  </div>
+                </div>
+                <div style={{ marginTop: 18, width: '100%', textAlign: 'center' }}>
+                  <InfoRow label="Trạng thái" value={userDetail.status} />
+                  <InfoRow label="Vai trò" value={userDetail.roles && userDetail.roles.length > 0 ? userDetail.roles.join(', ') : '-'} />
+                </div>
+                <div style={{ marginTop: 18, width: '100%' }}>
+                  <div style={{ fontWeight: 600, marginBottom: 8, fontSize: 16, textAlign: 'center' }}>Đội nhóm tham gia</div>
+                  {Array.isArray(userDetail.userTeamEntities) && userDetail.userTeamEntities.length > 0 ? (
+                    <div style={{ maxHeight: 150, overflowY: 'auto' }}>
+                      {userDetail.userTeamEntities.map((team: any, idx: number) => (
+                        <div key={idx} style={{ padding: 8, borderBottom: '1px solid #f0f0f0', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                          <div><b>Vai trò:</b> <span style={{ color: '#888' }}>{team.roleTeam}</span></div>
+                          <div><b>Ngày bắt đầu:</b> <span style={{ color: '#1677ff' }}>{team.startDate}</span></div>
+                          <div><b>Công việc:</b> <span>{team.jobDetail}</span></div>
+                          <div><b>Trạng thái:</b> <span>{team.status}</span></div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ color: '#888', textAlign: 'center' }}>Chưa tham gia đội nhóm nào</div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p>Không có dữ liệu.</p>
+            )}
+          </Spin>
         </Modal>
       </Card>
     </div>

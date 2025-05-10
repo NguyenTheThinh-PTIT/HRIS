@@ -351,29 +351,27 @@ const TeamList: React.FC = () => {
       key: 'action',
       render: (_, record) => (
         <Space>
-          <Button
-            type="text"
-            icon={<UserSwitchOutlined />}
-            onClick={() => handleShowUpdateRoleModal(record)}
-            title="Cập nhật vai trò"
-          >
-            Đổi vai trò
-          </Button>
-          <Popconfirm
-            title="Xóa thành viên"
-            description="Bạn có chắc chắn muốn xóa thành viên này khỏi nhóm?"
-            onConfirm={() => handleKickMember(record)}
-            okText="Xóa"
-            cancelText="Hủy"
-          >
+          <Tooltip title="Đổi vai trò">
             <Button
-              danger
               type="text"
-              icon={<UserDeleteOutlined />}
+              icon={<UserSwitchOutlined />}
+              onClick={() => handleShowUpdateRoleModal(record)}
+            />
+          </Tooltip>
+          <Tooltip title="Xóa thành viên">
+            <Popconfirm
+              title="Bạn có chắc chắn muốn xóa thành viên này khỏi nhóm?"
+              onConfirm={() => handleKickMember(record)}
+              okText="Xóa"
+              cancelText="Hủy"
             >
-              Xóa
-            </Button>
-          </Popconfirm>
+              <Button
+                danger
+                type="text"
+                icon={<UserDeleteOutlined />}
+              />
+            </Popconfirm>
+          </Tooltip>
         </Space>
       ),
     },

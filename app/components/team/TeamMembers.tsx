@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Tag, Modal, message, Select, DatePicker, Input } from 'antd';
-import { UserAddOutlined, UserDeleteOutlined, CrownOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Tag, Modal, message, Select, DatePicker, Input, Popconfirm } from 'antd';
+import { UserAddOutlined, UserDeleteOutlined, CrownOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import teamService from '../../services/teamService';
 import type { TeamMember } from '../../services/teamService';
@@ -155,14 +155,27 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ teamId }) => {
       title: 'Action',
       key: 'action',
       render: (_, record) => (
-        <Button
-          type="text"
-          danger
-          icon={<UserDeleteOutlined />}
-          onClick={() => handleKickMember(record.user.id)}
-        >
-          Remove
-        </Button>
+        <Space size="middle">
+          <Button
+            type="text"
+            icon={<UserSwitchOutlined />}
+            onClick={() => {/* TODO: Thêm logic đổi vai trò ở đây */}}
+            title="Đổi vai trò"
+          />
+          <Popconfirm
+            title="Bạn có chắc muốn xóa thành viên này?"
+            onConfirm={() => handleKickMember(record.user.id)}
+            okText="Xóa"
+            cancelText="Hủy"
+          >
+            <Button
+              type="text"
+              danger
+              icon={<UserDeleteOutlined />}
+              title="Xóa thành viên"
+            />
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
