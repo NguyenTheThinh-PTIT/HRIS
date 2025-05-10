@@ -184,7 +184,7 @@ const UserTable: React.FC<UserTableProps> = ({
             icon={<UserAddOutlined />}
             onClick={onAddUser}
           >
-            Thêm nhân viên
+            Thêm thành viên
           </Button>
         </Space>
       </div>
@@ -199,7 +199,7 @@ const UserTable: React.FC<UserTableProps> = ({
           defaultPageSize: 10,
           showSizeChanger: true,
           pageSizeOptions: ['10', '20', '50'],
-          showTotal: (total) => `Tổng số: ${total} nhân viên`,
+          showTotal: (total) => `Tổng số: ${total} thành viên`,
         }}
         bordered={false}
         scroll={{ x: 1200 }}

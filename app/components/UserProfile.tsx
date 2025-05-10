@@ -210,7 +210,7 @@ const UserProfile: React.FC = () => {
                 <Col span={12}>
                   <Title level={5}>Thông tin cơ bản</Title>
                   <div style={{ marginBottom: 16 }}>
-                    <p><Text strong>Mã nhân viên:</Text> {user?.studentCode || 'Chưa cập nhật'}</p>
+                    <p><Text strong>Mã thành viên:</Text> {user?.studentCode || 'Chưa cập nhật'}</p>
                     <p><Text strong>Ngày sinh:</Text> {user?.birthDate ? new Date(user.birthDate).toLocaleDateString() : 'Chưa cập nhật'}</p>
                     <p><Text strong>Giới tính:</Text> {user?.sex || 'Chưa cập nhật'}</p>
                     <p><Text strong>Số điện thoại:</Text> {user?.numberPhone || 'Chưa cập nhật'}</p>
@@ -326,7 +326,7 @@ const UserProfile: React.FC = () => {
                 <Col span={12}>
                   <Form.Item
                     name="studentCode"
-                    label="Mã nhân viên"
+                    label="Mã thành viên"
                   >
                     <Input />
                   </Form.Item>
