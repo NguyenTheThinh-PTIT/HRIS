@@ -58,17 +58,25 @@ const UserList: React.FC = () => {
 
   const handleFormSubmit = async (values: any, avatar?: File) => {
     try {
+      // Nếu đang chỉnh sửa, bổ sung id và đảm bảo birthDate là string
+      let payload = values;
+      if (values.birthDate && typeof values.birthDate !== 'string' && values.birthDate.format) {
+        payload = { ...payload, birthDate: values.birthDate.format('YYYY-MM-DD') };
+      }
+
       if (editingUser) {
-        await userService.updateUser(values, avatar);
+        payload = { ...payload, id: editingUser.id };
+        await userService.updateUser(payload, avatar);
         message.success('User updated successfully');
       } else {
-        await userService.createUser(values, avatar);
+        await userService.createUser(payload, avatar);
         message.success('User created successfully');
       }
       handleModalClose();
       fetchUsers();
-    } catch (error) {
-      message.error('Operation failed');
+    } catch (error: any) {
+      const errMsg = error?.response?.data || error?.message || 'Thao tác thất bại';
+      message.error(errMsg);
     }
   };
 
@@ -308,8 +316,10 @@ const UserList: React.FC = () => {
           width={800}
           style={{ borderRadius: 16 }}
           bodyStyle={{ padding: 32 }}
+          destroyOnClose
         >
           <UserForm
+            key={editingUser?.id ?? 'new'}
             initialValues={editingUser}
             onSubmit={handleFormSubmit}
             onCancel={handleModalClose}

@@ -33,33 +33,25 @@ const UserForm: React.FC<UserFormProps> = ({
     }
   };
 
-  const handleAvatarChange = (info: any) => {
-    if (info.file.status === 'done') {
-      setAvatarUrl(URL.createObjectURL(info.file.originFileObj));
-      setAvatarFile(info.file.originFileObj);
-      message.success('Avatar uploaded successfully');
-    } else if (info.file.status === 'error') {
-      message.error('Avatar upload failed');
-    }
-  };
-
   const uploadProps = {
     name: 'file',
     showUploadList: false,
     beforeUpload: (file: File) => {
       const isImage = file.type.startsWith('image/');
       if (!isImage) {
-        message.error('You can only upload image files!');
+        message.error('Bạn chỉ có thể tải lên file hình ảnh!');
         return false;
       }
       const isLt2M = file.size / 1024 / 1024 < 2;
       if (!isLt2M) {
-        message.error('Image must be smaller than 2MB!');
+        message.error('Kích thước ảnh phải nhỏ hơn 2MB!');
         return false;
       }
-      return true;
+      // Lưu file và hiển thị preview
+      setAvatarUrl(URL.createObjectURL(file));
+      setAvatarFile(file);
+      return false; // Ngăn upload tự động
     },
-    onChange: handleAvatarChange,
   };
 
   return (

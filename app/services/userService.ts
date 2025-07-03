@@ -29,6 +29,7 @@ export interface User {
 export interface CreateUserRequest {
   fullName: string;
   email: string;
+  studentCode?: string;
   birthDate: string;
   sex: string;
   numberPhone: string;
@@ -47,6 +48,7 @@ export interface UpdateUserRequest {
   id?: number;
   fullName: string;
   email: string;
+  studentCode?: string;
   birthDate: string;
   sex: string;
   numberPhone: string;
@@ -131,11 +133,12 @@ const userService = {
   updateCurrentUser: async (data: UpdateUserRequest, avatar?: File) => {
     const formData = new FormData();
     const { id, ...dataWithoutId } = data;
-    formData.append('metadata', JSON.stringify(dataWithoutId));
+    const metadataBlob = new Blob([
+      JSON.stringify(dataWithoutId)
+    ], { type: 'application/json' });
+    formData.append('metadata', metadataBlob);
     if (avatar) {
       formData.append('file', avatar);
-    } else {
-      formData.append('file', new Blob([''], { type: 'application/octet-stream' }));
     }
     return await api.put(`/user/update_user_current`, formData);
   },

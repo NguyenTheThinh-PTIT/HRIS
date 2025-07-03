@@ -201,6 +201,7 @@ export default function UserProfile() {
         <Tabs activeKey={activeTab} onChange={setActiveTab} tabPosition="top" style={{ minHeight: '500px' }}>
           <TabPane tab="Thông tin chung" key="general">
             <Form
+              key={userInfo?.id}
               form={form}
               layout="vertical"
               initialValues={userInfo || {}}
@@ -210,24 +211,54 @@ export default function UserProfile() {
               <Row gutter={32}>
                 <Col span={12}>
                   <Title level={5}>Thông tin cơ bản</Title>
-                  <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên!' }]}> <Input value={userInfo?.fullName} /> </Form.Item>
-                  <Form.Item name="email" label="Email công việc" rules={[{ type: 'email', message: 'Email không hợp lệ!' }]}> <Input disabled value={userInfo?.email} /> </Form.Item>
-                  <Form.Item name="birthDate" label="Ngày sinh nhật"> <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" /> </Form.Item>
-                  <Form.Item name="studentCode" label="Mã sinh viên"> <Input value={userInfo?.studentCode} /> </Form.Item>
-                  <Form.Item name="workplace" label="Phòng ban"> <Select defaultValue={userInfo?.workplace}><Option value="Hà Nội">Hà Nội</Option><Option value="Hồ Chí Minh">Hồ Chí Minh</Option><Option value="Đà Nẵng">Đà Nẵng</Option></Select> </Form.Item>
-                  <Form.Item name="sex" label="Giới tính"> <Select defaultValue={userInfo?.sex}><Option value="Nam">Nam</Option><Option value="Nữ">Nữ</Option><Option value="Khác">Khác</Option></Select> </Form.Item>
-                  <Form.Item name="numberPhone" label="Số điện thoại"> <Input value={userInfo?.numberPhone} /> </Form.Item>
+                  <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên!' }]}> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="email" label="Email công việc" rules={[{ type: 'email', message: 'Email không hợp lệ!' }]}> 
+                    <Input disabled /> 
+                  </Form.Item>
+                  <Form.Item name="birthDate" label="Ngày sinh nhật"> 
+                    <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" /> 
+                  </Form.Item>
+                  <Form.Item name="studentCode" label="Mã sinh viên"> 
+                    <Input placeholder={userInfo?.studentCode || 'Nhập mã sinh viên'} /> 
+                  </Form.Item>
+                  <Form.Item name="workplace" label="Phòng ban"> 
+                    <Select><Option value="Hà Nội">Hà Nội</Option><Option value="Hồ Chí Minh">Hồ Chí Minh</Option><Option value="Đà Nẵng">Đà Nẵng</Option></Select> 
+                  </Form.Item>
+                  <Form.Item name="sex" label="Giới tính"> 
+                    <Select><Option value="Nam">Nam</Option><Option value="Nữ">Nữ</Option><Option value="Khác">Khác</Option></Select> 
+                  </Form.Item>
+                  <Form.Item name="numberPhone" label="Số điện thoại"> 
+                    <Input /> 
+                  </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Title level={5}>Thông tin cá nhân</Title>
-                  <Form.Item name="maritalStatus" label="Tình trạng hôn nhân"> <Select defaultValue={userInfo?.maritalStatus}><Option value="Độc thân">Độc thân</Option><Option value="Đã kết hôn">Đã kết hôn</Option><Option value="Ly hôn">Ly hôn</Option></Select> </Form.Item>
-                  <Form.Item name="nation" label="Dân tộc"> <Input value={userInfo?.nation} /> </Form.Item>
-                  <Form.Item name="religion" label="Tôn giáo"> <Input value={userInfo?.religion} /> </Form.Item>
-                  <Form.Item name="currentResidence" label="Nơi ở hiện tại"> <Input value={userInfo?.currentResidence} /> </Form.Item>
-                  <Form.Item name="originalPlace" label="Quê quán"> <Input value={userInfo?.originalPlace} /> </Form.Item>
-                  <Form.Item name="interest" label="Sở thích"> <Input value={userInfo?.interest} /> </Form.Item>
-                  <Form.Item name="favoriteColor" label="Màu sắc yêu thích"> <Input value={userInfo?.favoriteColor} /> </Form.Item>
-                  <Form.Item name="favoriteFood" label="Món ăn yêu thích"> <Input value={userInfo?.favoriteFood} /> </Form.Item>
+                  <Form.Item name="maritalStatus" label="Tình trạng hôn nhân"> 
+                    <Select><Option value="Độc thân">Độc thân</Option><Option value="Đã kết hôn">Đã kết hôn</Option><Option value="Ly hôn">Ly hôn</Option></Select> 
+                  </Form.Item>
+                  <Form.Item name="nation" label="Dân tộc"> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="religion" label="Tôn giáo"> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="currentResidence" label="Nơi ở hiện tại"> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="originalPlace" label="Quê quán"> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="interest" label="Sở thích"> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="favoriteColor" label="Màu sắc yêu thích"> 
+                    <Input /> 
+                  </Form.Item>
+                  <Form.Item name="favoriteFood" label="Món ăn yêu thích"> 
+                    <Input /> 
+                  </Form.Item>
                   <Form.Item label="Avatar">
                     <Upload
                       name="file"
