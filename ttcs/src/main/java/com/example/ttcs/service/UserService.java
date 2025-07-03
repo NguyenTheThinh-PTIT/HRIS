@@ -102,6 +102,16 @@ public class UserService {
 
             // duyệt qua các field trong userUpdateRequest, field nào là null thì bỏ qua
             UserEntity userEntity = userRepo.findOneById(userUpdateRequest.getId());
+
+            // kiểm tra email đã tồn tại ở người dùng khác hay chưa
+            if(userUpdateRequest.getEmail() != null) {
+                UserEntity existed = userRepo.findByUsername(userUpdateRequest.getEmail());
+                if(existed != null && !existed.getId().equals(userEntity.getId())) {
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                            .body("Email đã tồn tại!");
+                }
+            }
+
             Field[] fields = UserUpdateRequest.class.getDeclaredFields();
             for (Field field : fields) {
                 field.setAccessible(true); // Truy cập cả private field
@@ -117,6 +127,11 @@ public class UserService {
                         }
                     }
                 }
+            }
+
+            // nếu người dùng cập nhật email, đồng bộ username = email mới
+            if(userUpdateRequest.getEmail() != null){
+                userEntity.setUsername(userUpdateRequest.getEmail());
             }
 
             if(avatar != null){

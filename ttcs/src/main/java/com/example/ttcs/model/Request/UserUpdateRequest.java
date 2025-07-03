@@ -20,7 +20,15 @@ public class UserUpdateRequest {
     private String interest;
     private String favoriteColor;
     private String favoriteFood;
+    private String studentCode;
 
+    public String getStudentCode() {
+        return studentCode;
+    }
+
+    public void setStudentCode(String studentCode) {
+        this.studentCode = studentCode;
+    }
     public Long getId() {
         return id;
     }
